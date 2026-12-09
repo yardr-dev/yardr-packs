@@ -772,6 +772,9 @@ if "PROTON_TEST_COPY" not in os.environ:
         # what a run that did not clean up would have left: this run does not add to it
         shutil.rmtree(keyout.group(1), ignore_errors=True)
 
+    # Seconds to wait for the copy's server: it runs the whole file and two yrun calls of up to 180 s each before its server exists.
+    SIGNAL_SETUP_BOUND = 300
+
     # A run ended by SIGTERM or SIGHUP must leave nothing either: no temp dir, and no server. Only
     # a process shows that too, so a copy is run for real, and once its server is up — server.pid
     # under its scratch yard names it — the copy itself is ended with the signal.
@@ -786,7 +789,7 @@ if "PROTON_TEST_COPY" not in os.environ:
             pidfile, server = None, None
             signal_tmp, signal_core = None, None
             waiting_since = time.monotonic()
-            while server is None and copy.poll() is None and time.monotonic() - waiting_since < 60:
+            while server is None and copy.poll() is None and time.monotonic() - waiting_since < SIGNAL_SETUP_BOUND:
                 try:
                     with open(dirsfile) as f:
                         child_dirs = f.read().splitlines()
