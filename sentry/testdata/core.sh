@@ -281,8 +281,11 @@ EOF
     # against <name> <case dir> <command...>: one command of the yard, with
     # the stand-in answering as the case does; its words, its status and the
     # requests the stand-in saw are the golden testdata/core/<name>.golden.
-    # The stand-in's port, the scratch yard's path, a call's milliseconds and
-    # a reply's key are masked.
+    # The stand-in's port, the scratch yard's path, a call's milliseconds, a
+    # reply's key and the number of the event a reply is for are masked. That
+    # number is however many events the yard has logged by the first
+    # delivery, which a yardr that logs one more changes. It is masked by the
+    # delivery's own number, so that an error naming another event differs.
     against() {
       name=$1
       cdir=$2
@@ -299,7 +302,8 @@ EOF
         echo "$cli_status"
         echo "--- requests"
         cat "$sd/requests"
-      } | sed -e "s|127.0.0.1:$port|<stand-in>|g" -e "s|$core|<yard>|g" -e 's/ in [0-9][0-9]*ms/ in <n>ms/g' -e 's/yardr-reply [0-9a-f-]\{36\}/yardr-reply <key>/g' >"$core/$name.got"
+      } | sed -e "s|127.0.0.1:$port|<stand-in>|g" -e "s|$core|<yard>|g" -e 's/ in [0-9][0-9]*ms/ in <n>ms/g' -e 's/yardr-reply [0-9a-f-]\{36\}/yardr-reply <key>/g' \
+        -e "s/reply to event $seq in /reply to event <seq> in /g" >"$core/$name.got"
       check "core $name" "$core/$name.got" "testdata/core/$name.golden"
     }
 

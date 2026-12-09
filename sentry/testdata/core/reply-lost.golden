@@ -1,5 +1,5 @@
 --- output
-yardr: reply to event 12 in sentry: thread.reply of source sentry: exit status 1; its stderr ended: http://<stand-in>/api/0/organizations/example-org/issues/1234567890/comments/: HTTP 500: the stand-in broke
+yardr: reply to event <seq> in sentry: thread.reply of source sentry: exit status 1; its stderr ended: http://<stand-in>/api/0/organizations/example-org/issues/1234567890/comments/: HTTP 500: the stand-in broke
 --- status
 1
 --- requests
