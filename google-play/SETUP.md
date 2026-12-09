@@ -1,10 +1,10 @@
 # Setting up Google Play
 
-The pack adds Google Play to the yard as the declared source `google-play`. An agent can open an edit of an app, read its tracks, upload a bundle from a file, put it on a track as a draft release with release notes, and commit the edit. The commit saves the draft into the Play Console, where it waits until a person rolls it out. No call of this source rolls anything out. None can hold a commit's changes back from Google's review either, and README.md, "What a commit does about review", says why.
+The pack adds Google Play to the yard as the declared source `google-play`. An agent can open an edit of an app, read its tracks, upload a bundle from a file, put it on a track as a draft release with release notes, and commit the edit. The commit saves the draft into the Play Console, where it waits until a person rolls it out. The source can roll out as well. `rollout` serves a release to everyone on a testing track. `production-rollout`, `production-halt` and `production-complete` stage, raise, resume, halt and complete a rollout on production, and they are made on the operator's call card and granted to nobody (step 6). None of these can hold a commit's changes back from Google's review either, and README.md, "What a commit does about review", says why.
 
-**The pack's workflow was built from Google's pages and has not been tried end to end against a live Play Console.** One read-only `tracks` request was made for one app on 1 December 2026; README.md says what was read and what remains untried. Step 7 is the first end-to-end try.
+**The pack's workflow was built from Google's pages and has not been tried end to end against a live Play Console.** One read-only `tracks` request was made for one app on 1 December 2026; README.md says what was read and what remains untried. Step 7 is the first end-to-end try, and its second half is the first try of the calls that roll out, none of which has been made against Google.
 
-**The yard acts as one Google account.** Every agent granted a call of this source reaches every app that account has rights on, whatever it asks for. Nobody is asked before a call is made, so the grant is the permission. The `stage` preset lets an agent put a draft on any track of those apps, production included, and commit it. Google says that with nothing in review the commit "will continue and send the new changes for publishing". No page of Google's says what that means for a draft, or whether it sends along what the Publishing overview holds under "Changes not yet sent for review". So grant `commit` only after the first commit has been made by hand and looked at (step 7).
+**The yard acts as one Google account.** Every agent granted a call of this source reaches every app that account has rights on, whatever it asks for. Nobody is asked before a call is made, so the grant is the permission. The `stage` preset lets an agent put a draft on any track of those apps, production included, and commit it. Google says that with nothing in review the commit "will continue and send the new changes for publishing". No page of Google's says what that means for a draft, or whether it sends along what the Publishing overview holds under "Changes not yet sent for review". So grant `commit` only after the first commit has been made by hand and looked at (step 7). The `testing` preset adds `rollout`, which serves a release to everyone on internal, closed or open testing. Those tracks have testers, who are people, so granting it is a choice too, but it takes no other track and cannot reach production. Production is in no preset (step 6).
 
 You need:
 
@@ -61,9 +61,10 @@ Commands below call the pack's directory (the `google-play` directory of the yar
    ASK
    ```
 
-6. **Who may call what.** A pack of kind source asks no grants at import. `yardr pack show google-play` prints two suggested presets:
+6. **Who may call what.** A pack of kind source asks no grants at import. `yardr pack show google-play` prints three suggested presets:
    1. `read`: `tracks`, `track`, `open` and `abandon`. An edit is a copy of the live app that expires by itself, so opening and dropping one changes nothing anyone sees.
    2. `stage`: those, and `upload`, `release` and `commit`. These put a bundle in the edit, a draft release on a track, and save the edit into the Play Console. A person rolls the draft out there.
+   3. `testing`: those, and `rollout`, which serves a release to everyone on a testing track: `internal`, `alpha` (closed) or `beta` (open). It takes no other track, so it cannot reach production.
 
    A pack applied from a directory takes no preset on the command line, so by hand each call is granted by name, and `read` covers every read call. The operator types them:
    ```sh
@@ -84,6 +85,14 @@ Commands below call the pack's directory (the `google-play` directory of the yar
    ```
    ```sh
    yardr source grant google-play commit --crew yardmaster
+   ```
+   `rollout` comes after the rollout tries of step 7, by picking `testing` on the card of step 5 asked again, or by hand:
+   ```sh
+   yardr source grant google-play rollout --crew yardmaster
+   ```
+   **Production is in no preset, and nobody is granted it.** `production-rollout`, `production-halt` and `production-complete` reach real users once an edit is committed. yardr has no declaration key that makes a call card-only, so this rests on the grants: a grant of one of them to a group or a crew member hands that group or member production. They are made on the operator's call card. The yardmaster files the card with every parameter, the card shows each one, it weighs outside as every update does, and the call is made as the one who approves it, who may make any call. A card is one line of plain words, split at spaces and quoting nothing, so it carries no free text. That is why the production calls take no notes and no name, and why step 7 puts them on first, as a draft. A card for the first stage of a release:
+   ```sh
+   yardr bead ask <bead> "Stage version <versionCode> on production at 1%?" --run "call google-play production-rollout app=<package> edit=<edit> version=<versionCode> fraction=0.01" --context "The draft of this version, with its notes and name, is already in the edit. The call serves it to 1% of users once the edit is committed."
    ```
    A grantee who comes later gets one card:
    ```sh
@@ -124,12 +133,50 @@ Commands below call the pack's directory (the `google-play` directory of the yar
    ```
    Then look. Open the Publishing overview again, and the internal testing track. Google's Tracks page says a draft committed this way "can now be inspected and rolled out via the Google Play Console". Write down where the draft landed, whether anything now stands under "Changes in review", and whether anything that waited unsent has gone. That answers what README.md lists as open, and it is why `commit` is granted only now. If a review did start, move the changes back in the Publishing overview. Then you know what a commit does, and you grant `commit` knowing it. A person rolls the draft out in the Console.
 
+   **Then roll out.** None of the calls below has been made against Google. Each try answers a question README.md lists under "Not checked", and its result goes on the bead and in README.md, "What was checked". Make them in this order, each in a new edit, as the operator or in a session granted the calls. `<versionCode>` is a build already uploaded, such as the draft above.
+
+   1. A draft turns into a completed release on a testing track. Open an edit, roll the version code out on the internal track, read the track back, and commit:
+      ```sh
+      yardr call google-play rollout app=<package> edit=<edit> track=internal version=<versionCode> notes="What is new." name="207 (0.1)"
+      ```
+      ```sh
+      yardr call google-play track app=<package> edit=<edit> track=internal
+      ```
+      The release should be `completed`, with its notes and its name. After the commit, look at the track in the Console.
+   2. Promotion. Open a new edit and roll the same version code out on the closed testing track, with no upload, then commit. If Google does not take a version code that is already on another track, the call fails with the status Google answered, and the edit is abandoned:
+      ```sh
+      yardr call google-play rollout app=<package> edit=<edit> track=alpha version=<versionCode> notes="What is new."
+      ```
+   3. The first stage on production, only when the operator names the release for it. Each step is its own call, and the card is the operator's:
+      1. Open an edit.
+      2. Put the notes and the name on the release first, as a draft on production. The yardmaster makes this call, with no card, since free text cannot ride a card:
+         ```sh
+         yardr call google-play release app=<package> edit=<edit> track=production version=<versionCode> notes="What is new." name="207 (0.1)"
+         ```
+      3. The yardmaster files the card of step 6, with fraction `0.01` or `0.05`, and the operator approves it. This is the first time Google is sent `userFraction` as a string, since yardr has no decimal parameter, and what Google answers settles whether it takes one. If Google answers 400, abandon the edit and file a bead of the yardr depot for a decimal parameter type.
+      4. Read the track back, and check it before anything else. The release of that version code must show its notes and its name, and neither may be empty. If either is gone or empty, abandon the edit and stop: nothing was committed. Google's pages do not say whether the release keeps its notes and name when this call sets its status, so until try 4 has passed once, this read-back is the only thing between a stage or a raise and a release with blank notes:
+         ```sh
+         yardr call google-play track app=<package> edit=<edit> track=production
+         ```
+      5. Commit:
+         ```sh
+         yardr call google-play commit app=<package> edit=<edit>
+         ```
+   4. A raise, and what it does to the notes. Both this and try 3 must end with the notes and the name still on the release:
+      1. Open a new edit.
+      2. The yardmaster files a card for `production-rollout` with the same `version` and a higher fraction, and the operator approves it. There is no draft this time, since the release is already there.
+      3. Read the track back, as in step 4 of try 3, and check that the release still shows its notes and its name, neither of them empty. If not, abandon the edit and stop.
+      4. Commit.
+
+      Whatever the tries show, the read-back stays a numbered step of every production flow (README.md, "Rolling out"): of every stage, every raise, every resume (a card for `production-rollout` with the fraction to resume at), and of `production-halt` and `production-complete`, whose bodies leave the notes out in the same way.
+
 8. **When it does not work.** yardr prints the status Google answered and not Google's message.
    - *a 403 on every call*: the API is off in the project (step 1), the account has no rights on the app (step 2), or the login lacks the Play scope (step 3, `gws auth status`). If `release` on `production` alone is refused, the account most likely has the testing-tracks right and not the production one.
    - *`open` is refused for one package name and not another*: the name is mistyped, or the account has no rights on that app. Check both in the Console.
    - *a call on an edit is refused after it worked*: Google drops an edit when it expires, when this account opens another for the app, when anyone commits an edit of the app, and when anyone changes the app in the Play Console. Open a new one and repeat the steps.
    - *a 400 on `commit`*: there are two likely causes, and the Publishing overview tells them apart, since yardr prints the status and not Google's message. Either changes are already in review. The pack asks Google to refuse then, and not to cancel that review (README.md, "What a commit does about review"). The edit stays valid. Wait for the review or take the changes out of it in the Console, then commit again. Or the app's last update was rejected. Vendors report that Google then refuses a commit that does not set `changesNotSentForReview`, and the pack has no call that sets it. Clear the rejection in the Console (send the fix for review there), then commit again.
    - *a 400 on `upload`*: Google refused the bundle. Most likely it holds a version code the app already has, or it is no bundle Google can read. Build it again with a higher version code.
+   - *a 400 on `rollout` or on a production call*: Google refused the body, and yardr prints the status and not Google's message. The causes to look at first are the untried ones that README.md lists under "Not checked": a version code that is already on another track, `userFraction` sent as a quoted number, a status set on a release that was put in the edit as a draft. Abandon the edit and write down which call it was and what it sent.
    - *an argument is refused with its pattern*: the call was not sent. `yardr source show google-play` lists each call's arguments and their patterns. A track named with its form factor, such as `wear:production`, is allowed.
    - *the mint fails*: `google-mint` says in one line what it lacks: gws or curl on the PATH, or a gws login for the account. `yardr docs google` (step 4) has it.
    - *a call that worked stops working, or answers in another shape*: Google changed its API. README.md names what the pack was read against.

@@ -1,0 +1,8 @@
+--- requests
+--- status
+1
+--- stdout
+{
+  "error": "source google-play, call rollout: parameter track is one of internal, alpha, beta"
+}
+--- stderr

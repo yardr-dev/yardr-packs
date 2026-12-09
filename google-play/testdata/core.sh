@@ -41,28 +41,53 @@ else
   yrun source show google-play --json | jq -S .declaration >"$core/declaration.json"
   check "declaration as the yard reads it (base, credential, calls)" "$core/declaration.json" testdata/declaration.golden
   # The kinds and the methods are what keep writing apart, and the body and the
-  # query what keep a rollout and a cancelled review out: two reads that GET, and
-  # five updates, one each of POST for an edit, a bundle and a commit, PUT for a
-  # release and DELETE for an abandon. The release's status is the string draft
-  # in the declaration's own body and no parameter takes its place; the commit's
+  # query what keep a cancelled review out and a rollout where it belongs: two
+  # reads that GET, and nine updates, one each of POST for an edit, a bundle and a
+  # commit, DELETE for an abandon, and PUT for a release, a rollout on a testing
+  # track and the three calls that act on production. The release's status is the
+  # string draft in the declaration's own body and no parameter takes its place,
+  # and so is every other status: completed for rollout, whose track is an enum of
+  # the three testing tracks and so cannot be production; inProgress, halted and
+  # completed for the production-* calls, whose path names production itself and
+  # which have no track, notes, language or name parameter (a call card is one line
+  # of plain words, and carries no free text). userFraction is in the body of
+  # production-rollout alone, and only from the enum of six steps. The commit's
   # one query is fixed and no parameter names it; none sends
   # changesNotSentForReview, which Google takes only from an app whose last update
   # was rejected (README.md); and no path goes to anything but an edit, its
   # tracks, its bundles or its commit.
   jq -e '.base == "https://androidpublisher.googleapis.com" and (has("idempotency") | not)
-         and ([.calls[] | .name] == ["open", "tracks", "track", "upload", "release", "commit", "abandon"])
+         and ([.calls[] | .name] == ["open", "tracks", "track", "upload", "release", "rollout", "production-rollout", "production-halt", "production-complete", "commit", "abandon"])
          and ([.calls[] | select(.kind == "read") | .name] == ["tracks", "track"])
          and ([.calls[] | select(.kind == "read") | .request.method] | all(. == "GET"))
-         and ([.calls[] | select(.kind == "update") | .name] == ["open", "upload", "release", "commit", "abandon"])
+         and ([.calls[] | select(.kind == "update") | .name] == ["open", "upload", "release", "rollout", "production-rollout", "production-halt", "production-complete", "commit", "abandon"])
          and ([.calls[] | select(.kind == "update") | .request | .method + " " + .path] ==
               ["POST /androidpublisher/v3/applications/{app}/edits",
                "POST /upload/androidpublisher/v3/applications/{app}/edits/{edit}/bundles",
                "PUT /androidpublisher/v3/applications/{app}/edits/{edit}/tracks/{track}",
+               "PUT /androidpublisher/v3/applications/{app}/edits/{edit}/tracks/{track}",
+               "PUT /androidpublisher/v3/applications/{app}/edits/{edit}/tracks/production",
+               "PUT /androidpublisher/v3/applications/{app}/edits/{edit}/tracks/production",
+               "PUT /androidpublisher/v3/applications/{app}/edits/{edit}/tracks/production",
                "POST /androidpublisher/v3/applications/{app}/edits/{edit}:commit",
                "DELETE /androidpublisher/v3/applications/{app}/edits/{edit}"])
-         and ([.calls[] | .request.path] | all(test("^(/upload)?/androidpublisher/v3/applications/\\{app\\}/edits(/\\{edit\\}(:commit|/tracks(/\\{track\\})?|/bundles)?)?$")))
+         and ([.calls[] | .request.path] | all(test("^(/upload)?/androidpublisher/v3/applications/\\{app\\}/edits(/\\{edit\\}(:commit|/tracks(/(\\{track\\}|production))?|/bundles)?)?$")))
          and ([.calls[] | select(.name == "release") | .request.body] == [{"track": "{track}", "releases": [{"name": "{name}", "versionCodes": ["{version}"], "status": "draft", "releaseNotes": [{"language": "{language}", "text": "{notes}"}]}]}])
          and ([.calls[] | select(.name == "release") | .params[] | .name] == ["app", "edit", "track", "version", "language", "notes", "name"])
+         and ([.calls[] | select(.name == "rollout") | .request.body] == [{"track": "{track}", "releases": [{"name": "{name}", "versionCodes": ["{version}"], "status": "completed", "releaseNotes": [{"language": "{language}", "text": "{notes}"}]}]}])
+         and ([.calls[] | select(.name == "rollout") | .params[] | .name] == ["app", "edit", "track", "version", "language", "notes", "name"])
+         and ([.calls[] | select(.name == "rollout") | .params[] | select(.name == "track") | .type + " " + (.values | join(","))] == ["enum internal,alpha,beta"])
+         and ([.calls[] | select(.name | startswith("production-")) | .name] == ["production-rollout", "production-halt", "production-complete"])
+         and ([.calls[] | select(.name | startswith("production-")) | .request.path] | all(. == "/androidpublisher/v3/applications/{app}/edits/{edit}/tracks/production"))
+         and ([.calls[] | select(.name | startswith("production-")) | .request.body.track] | all(. == "production"))
+         and ([.calls[] | select(.name | startswith("production-")) | .params[] | .name | IN("track", "notes", "language", "name")] | any | not)
+         and ([.calls[] | select(.name == "production-rollout") | .request.body.releases] == [[{"versionCodes": ["{version}"], "status": "inProgress", "userFraction": "{fraction}"}]])
+         and ([.calls[] | select(.name == "production-rollout") | .params[] | .name] == ["app", "edit", "version", "fraction"])
+         and ([.calls[] | select(.name == "production-halt") | .request.body.releases] == [[{"versionCodes": ["{version}"], "status": "halted"}]])
+         and ([.calls[] | select(.name == "production-halt") | .params[] | .name] == ["app", "edit", "version"])
+         and ([.calls[] | select(.name == "production-complete") | .request.body.releases] == [[{"versionCodes": ["{version}"], "status": "completed"}]])
+         and ([.calls[] | select(.name == "production-complete") | .params[] | .name] == ["app", "edit", "version"])
+         and ([.calls[] | select(.name == "production-rollout") | .params[] | select(.name == "fraction") | .type + " " + (.values | join(","))] == ["enum 0.01,0.02,0.05,0.1,0.2,0.5"])
          and ([.calls[] | select(.name == "commit") | .request.query] == [[{"key": "changesInReviewBehavior", "value": "ERROR_IF_IN_REVIEW"}]])
          and ([.calls[] | .request.query // [] | .[] | .key] | index("changesNotSentForReview") == null)
          and ([.calls[] | select(.name == "commit") | .params[] | .name] == ["app", "edit"])
@@ -76,7 +101,7 @@ else
          and (.credential.login.run | length) == 2 and (.credential.login.run[0] | test("^gws auth login --scopes https://www.googleapis.com/auth/androidpublisher$"))
          and .credential.login.run[1] == "gws auth export --unmasked"
          and .needs == [{"program": "gws", "env": "GWS_BIN", "install": ["install-gws"]}]' "$core/declaration.json" >/dev/null
-  ok "the declaration is Google Play's base with seven calls (two GET reads; POST an edit, POST a bundle, PUT a release, POST a commit, DELETE an edit), every path an edit's, a release's status is the fixed draft with no status parameter, a commit's one query is fixed with no parameter for it and no call sends changesNotSentForReview, a bundle is the file alone as the body, the credential is a Bearer token minted by google-mint for the androidpublisher scope, and it needs gws, installed by install-gws" $?
+  ok "the declaration is Google Play's base with eleven calls (two GET reads; POST an edit, POST a bundle, PUT a release, PUT a rollout, three PUTs to production, POST a commit, DELETE an edit), every path an edit's, a release's status is the fixed draft with no status parameter, rollout's is the fixed completed on an enum of the three testing tracks, the production calls' path names production and none has a track, notes, language or name parameter, userFraction stands in production-rollout alone and takes one of six steps, a commit's one query is fixed with no parameter for it and no call sends changesNotSentForReview, a bundle is the file alone as the body, the credential is a Bearer token minted by google-mint for the androidpublisher scope, and it needs gws, installed by install-gws" $?
 
   # The call's body being one file alone is API 10's, so the pack says so: a
   # yardr that reads less is told to upgrade, and not left to misread upload.
@@ -98,10 +123,17 @@ else
 
   # -- the presets, as pack show prints them
   yrun pack show google-play >"$core/packshow.out" 2>&1
-  grep -q '1\. read: ' "$core/packshow.out" && grep -q '2\. stage: ' "$core/packshow.out" &&
-    awk '/1\. read: /{ r = 1; next } /2\. stage: /{ r = 2; next } r == 1 && /google-play:/ { read = $0 } r == 2 && /google-play:/ { stage = $0 }
-         END { exit !(read ~ /google-play: tracks, track, open, abandon$/ && stage ~ /google-play: tracks, track, open, abandon, upload, release, commit$/) }' "$core/packshow.out"
-  ok "pack show prints the two presets, read granting tracks, track, open and abandon, stage granting those and upload, release and commit" $?
+  grep -q '1\. read: ' "$core/packshow.out" && grep -q '2\. stage: ' "$core/packshow.out" && grep -q '3\. testing: ' "$core/packshow.out" &&
+    awk '/1\. read: /{ r = 1; next } /2\. stage: /{ r = 2; next } /3\. testing: /{ r = 3; next }
+         r == 1 && /google-play:/ { read = $0 } r == 2 && /google-play:/ { stage = $0 } r == 3 && /google-play:/ { testing = $0 }
+         END { exit !(read ~ /google-play: tracks, track, open, abandon$/ && stage ~ /google-play: tracks, track, open, abandon, upload, release, commit$/ && testing ~ /google-play: tracks, track, open, abandon, upload, release, rollout, commit$/) }' "$core/packshow.out"
+  ok "pack show prints the three presets, read granting tracks, track, open and abandon, stage granting those and upload, release and commit, testing granting stage's calls and rollout" $?
+  # Production is in no preset. The lines of grants are all the presets grant:
+  # three of them, and none names a production-* call. The count is held so that
+  # a change in how pack show prints them cannot leave nothing to look at.
+  awk '/^presets of connector/ { p = 1 } p && /^ +google-play: / { print }' "$core/packshow.out" >"$core/presetgrants"
+  [ "$(grep -c . "$core/presetgrants")" = 3 ] && ! grep -q 'production' "$core/presetgrants"
+  ok "no preset names a production-* call" $? "$(head -c 400 "$core/presetgrants")"
 
   # -- SETUP.md says what to enable, whose rights, which login, and what to try
   grep -q 'Google Play Android Developer API' SETUP.md && grep -q 'play.google.com/console' SETUP.md && grep -q 'Users and permissions' SETUP.md \
@@ -123,6 +155,41 @@ else
   # that the operator sees `name` where the first release is made.
   grep -q '^   yardr call google-play release app=<package> edit=<edit> track=internal version=<versionCode> notes="What is new." name="207 (0.1)"$' SETUP.md
   ok "SETUP.md's release line, step 7, gives name=\"207 (0.1)\" beside the notes" $?
+  # The tries of the calls that roll out are written out as commands, and the
+  # production flow is taught as it must be made. The notes and the name go on a
+  # draft first, since no card can carry free text; the card is the operator's;
+  # the track is read back before the commit; and SETUP.md says plainly that
+  # Google's pages do not say whether the notes survive. A production call is
+  # taught as a card and never as a typed call: no grant of one is taught
+  # either, and the grants check below holds that.
+  grep -q '^      yardr call google-play rollout app=<package> edit=<edit> track=internal version=<versionCode> notes="What is new." name="207 (0.1)"$' SETUP.md \
+    && grep -q '^      yardr call google-play rollout app=<package> edit=<edit> track=alpha version=<versionCode> notes="What is new."$' SETUP.md \
+    && grep -q 'yardr call google-play release app=<package> edit=<edit> track=production version=<versionCode> notes=' SETUP.md \
+    && grep -q -e '--run "call google-play production-rollout app=<package> edit=<edit> version=<versionCode> fraction=0.01"' SETUP.md \
+    && grep -q 'yardr call google-play track app=<package> edit=<edit> track=production' SETUP.md \
+    && grep -q 'Google.s pages do not say whether the release keeps its notes and name' SETUP.md \
+    && grep -q 'this read-back is the only thing between a stage or a raise and a release with blank notes' SETUP.md \
+    && grep -q 'yardr source grant google-play rollout --crew yardmaster' SETUP.md \
+    && ! grep -q 'yardr call google-play production-' SETUP.md
+  ok "SETUP.md has the tries of rollout (internal, then alpha with no upload), the draft on production that carries the notes and name, the card of production-rollout, the read-back of the track before the commit and Google's silence on whether the notes survive, the typed grant of rollout, and no production call typed as a call" $?
+  # README.md lists the four calls in its table, gives the flows in order with the
+  # read-back as a step of the production ones, says in one paragraph how
+  # production stays the operator's, and says what hand try 4 settles. It teaches
+  # no production call as a typed call either.
+  readme=0
+  for c in rollout production-rollout production-halt production-complete; do
+    grep -q "^| \`$c\` | update |" README.md || readme=1
+  done
+  grep -q '^## Rolling out$' README.md && grep -q "^### How production stays the operator's$" README.md \
+    && grep -q '3\. `production-rollout` with `fraction` `0.01` or `0.05`, on the operator.s call card' README.md \
+    && grep -q '4\. `track` on `production`, to read it back' README.md \
+    && grep -q 'The read-back is a step, not advice' README.md \
+    && grep -q 'the read-back is the only thing between a stage or a raise and a release with blank notes' README.md \
+    && grep -q 'granting a `production-\*` call to a group or a crew member hands that group or member production' README.md \
+    && grep -q 'yardr has no declaration key that makes a call card-only' README.md \
+    && grep -q 'A card carries no free text' README.md \
+    && ! grep -q 'yardr call google-play production-' README.md || readme=1
+  ok "README.md lists rollout and the three production calls, has the flows in order with the read-back before the commit as a step, says how production stays the operator's and that a card carries no free text, and teaches no production call as a typed call" $readme
 
   # -- the grants SETUP.md teaches, run as written. They are read out of
   # SETUP.md and not copied here: a copy would pass whatever SETUP teaches, and
@@ -148,13 +215,15 @@ else
       fi
     done <"$core/grants"
     # What those grants gave: read as the word for the read calls, and every
-    # update by its name; the three that only stage are the stage preset's.
+    # update by its name; the three that only stage are the stage preset's, and
+    # rollout the testing preset's. The list of what may be granted is closed, so
+    # a production-* call is refused by it: SETUP.md teaches no grant of one.
     yrun source grants --json >"$core/grants.json" 2>&1
     jq -e 'length > 0
-           and ([.[] | .kinds | to_entries[]] | all((.key == "read" and .value == "read") or (.key | IN("open", "abandon", "upload", "release", "commit")) and .value == "update"))
+           and ([.[] | .kinds | to_entries[]] | all((.key == "read" and .value == "read") or (.key | IN("open", "abandon", "upload", "release", "rollout", "commit")) and .value == "update"))
            and ([.[] | .kinds | has("read")] | any) and ([.[] | .kinds | has("open")] | any) and ([.[] | .kinds | has("abandon")] | any)
-           and ([.[] | .kinds | has("upload")] | any) and ([.[] | .kinds | has("release")] | any) and ([.[] | .kinds | has("commit")] | any)' "$core/grants.json" >/dev/null
-    ok "SETUP.md's grants give read as read and open, abandon, upload, release and commit as updates, nothing else" $? "$(head -c 300 "$core/grants.json")"
+           and ([.[] | .kinds | has("upload")] | any) and ([.[] | .kinds | has("release")] | any) and ([.[] | .kinds | has("rollout")] | any) and ([.[] | .kinds | has("commit")] | any)' "$core/grants.json" >/dev/null
+    ok "SETUP.md's grants give read as read and open, abandon, upload, release, rollout and commit as updates, nothing else, so no production-* call" $? "$(head -c 300 "$core/grants.json")"
   fi
 
   # -- the calls, through the real yardr against the stand-in. The operator's
@@ -248,21 +317,73 @@ else
 
     # Of all the requests the cases made: each is one of Google's documented
     # addresses for an edit, its tracks, its bundles or its commit, and no other
-    # method or address. None is an address that rolls a release out or publishes.
+    # method or address. The address does not say what a PUT does, though: its body
+    # does, and the check on the PUTs below holds that.
     cat "$core"/case_*/golden >"$core/all.golden"
     grep -c '^GET ' "$core/all.golden" >/dev/null
     ok "the cases made reads" $?
     ! grep -E '^[A-Z]+ ' "$core/all.golden" | grep -vE '^(POST /androidpublisher/v3/applications/com\.example\.app/edits|GET /androidpublisher/v3/applications/com\.example\.app/edits/[0-9A-Za-z_-]+/tracks(/[A-Za-z0-9_:%-]+)?|POST /upload/androidpublisher/v3/applications/com\.example\.app/edits/[0-9A-Za-z_-]+/bundles\?uploadType=media|PUT /androidpublisher/v3/applications/com\.example\.app/edits/[0-9A-Za-z_-]+/tracks/[A-Za-z0-9_:%-]+|POST /androidpublisher/v3/applications/com\.example\.app/edits/[0-9A-Za-z_-]+:commit\?[A-Za-z=&_]+|DELETE /androidpublisher/v3/applications/com\.example\.app/edits/[0-9A-Za-z_-]+)$' | grep -q .
     ok "every request is an open, a read of the tracks, an upload of a bundle, a PUT of a track, a commit or a DELETE of an edit, at the documented address" $?
-    # Every PUT carries only draft releases: the test's own cases include a
-    # notes value and a name that look like JSON and a status argument, and none
-    # may change it. A release has no key but its version codes, its notes and
-    # its status, and a name where the call gave one: the cases without one
-    # send none, and the one with one sends it.
-    awk '/^[A-Z]+ \//{ m = $1 } m == "PUT" && /^  body: /{ sub(/^  body: /, ""); print }' "$core/all.golden" >"$core/puts"
-    [ "$(grep -c . "$core/puts")" -gt 1 ] && jq -s -e 'all(.[]; (.releases | length) == 1 and all(.releases[]; .status == "draft" and ((keys | sort) | IN(["releaseNotes", "status", "versionCodes"], ["name", "releaseNotes", "status", "versionCodes"]))) and (keys | sort) == ["releases", "track"])
-                                                       and ([.[] | .releases[] | has("name")] | any) and ([.[] | .releases[] | has("name") | not] | any)' "$core/puts" >/dev/null
-    ok "every PUT ($(grep -c . "$core/puts")) is one release with the status draft and nothing else of the release but its version codes and notes, and a name where the call gave one" $?
+    # Every PUT is one release on the track its path names, and what the release
+    # may hold depends on its status and on that track. The test's own cases
+    # include a notes value and a name that look like JSON and a status argument,
+    # and none may change it. put_ok is the table, one line per way a release may
+    # be put:
+    #   - draft, on any track, with its notes, and a name where the call gave one;
+    #   - completed on a testing track (rollout), with the same keys;
+    #   - completed on production (production-complete): its version codes and its
+    #     status and nothing else;
+    #   - inProgress on production (production-rollout): its version codes, its
+    #     status and one of the six steps as userFraction, a string, and nothing
+    #     else;
+    #   - halted on production (production-halt): its version codes and its status.
+    # A userFraction stands nowhere else, so none is ever sent to a testing track,
+    # which no page read says Google takes. A note has a language and a text that
+    # is not empty: a note with a language alone, which a body that leaves a text
+    # out would send, is refused. The path's last segment is taken from the request
+    # line, so that a body whose track is not the path's is refused too.
+    put_ok='def steps: ["0.01", "0.02", "0.05", "0.1", "0.2", "0.5"];
+            def only($allowed): (keys - $allowed) == [];
+            def put_ok:
+              .path as $p | .body as $b | $b.releases[0] as $r
+              | ($b | keys) == ["releases", "track"] and $b.track == $p and ($b.releases | length) == 1
+                and ([$r.releaseNotes[]? | keys == ["language", "text"] and (.text | length) > 0] | all)
+                and (($r.status == "draft" and ($r | only(["name", "releaseNotes", "status", "versionCodes"])) and ($r | has("releaseNotes")))
+                  or ($r.status == "completed" and ($p | IN("internal", "alpha", "beta")) and ($r | only(["name", "releaseNotes", "status", "versionCodes"])) and ($r | has("releaseNotes")))
+                  or ($r.status == "completed" and $p == "production" and ($r | keys) == ["status", "versionCodes"])
+                  or ($r.status == "inProgress" and $p == "production" and ($r.userFraction | IN(steps[])) and ($r | keys) == ["status", "userFraction", "versionCodes"])
+                  or ($r.status == "halted" and $p == "production" and ($r | keys) == ["status", "versionCodes"]));'
+    awk '/^[A-Z]+ \//{ m = $1; n = split($2, seg, "/"); last = seg[n] } m == "PUT" && /^  body: /{ sub(/^  body: /, ""); print "{\"path\":\"" last "\",\"body\":" $0 "}" }' "$core/all.golden" >"$core/puts"
+    puts_n=$(grep -c . "$core/puts")
+    [ "$puts_n" -gt 1 ] && jq -s -e "$put_ok"' all(.[]; put_ok)
+        and ([.[] | .body.releases[0].status] | unique) == ["completed", "draft", "halted", "inProgress"]
+        and ([.[] | .body.releases[0] | has("name")] | any) and ([.[] | .body.releases[0] | has("name") | not] | any)' "$core/puts" >/dev/null
+    ok "every PUT ($puts_n) is one release put as the table of the pack allows: a draft on any track, completed on a testing track or on production, inProgress with one of six steps or halted on production alone, no userFraction anywhere else, no note without a text, the body's track the path's; each status was made, and a name was sent in some and left out of others" $?
+    # The check has to be able to fail, which the one before it could not: its
+    # $? came after a command substitution, so it was the substitution's. So it is
+    # shown a good PUT, which it takes, and four that no call here may send, which
+    # it refuses: a userFraction on a testing track, a note with a language and no
+    # text, a fraction that is none of the six steps, and a body whose track is not
+    # the path's.
+    good='{"path":"alpha","body":{"track":"alpha","releases":[{"releaseNotes":[{"language":"en-US","text":"x"}],"status":"completed","versionCodes":["43"]}]}}'
+    bad1='{"path":"alpha","body":{"track":"alpha","releases":[{"releaseNotes":[{"language":"en-US","text":"x"}],"status":"completed","userFraction":"0.1","versionCodes":["43"]}]}}'
+    bad2='{"path":"production","body":{"track":"production","releases":[{"releaseNotes":[{"language":"en-US"}],"status":"draft","versionCodes":["43"]}]}}'
+    bad3='{"path":"production","body":{"track":"production","releases":[{"status":"inProgress","userFraction":"0.3","versionCodes":["43"]}]}}'
+    bad4='{"path":"beta","body":{"track":"production","releases":[{"releaseNotes":[{"language":"en-US","text":"x"}],"status":"draft","versionCodes":["43"]}]}}'
+    shown=0
+    printf '%s\n' "$good" | jq -s -e "$put_ok"' all(.[]; put_ok)' >/dev/null 2>&1 || shown=1
+    for bad in "$bad1" "$bad2" "$bad3" "$bad4"; do
+      if printf '%s\n' "$bad" | jq -s -e "$put_ok"' all(.[]; put_ok)' >/dev/null 2>&1; then shown=1; fi
+    done
+    ok "the check on the PUTs takes a good PUT and refuses a userFraction on a testing track, a note with no text, a fraction that is no step and a body whose track is not the path's" $shown
+    # Where a PUT went, by the case that made it. The rollout cases went to testing
+    # tracks and none to production, and production was reached by a case of
+    # release (a draft) or of a production-* call alone. The count of PUTs the
+    # rollout cases made is held, so that a glob that matches nothing cannot pass.
+    [ "$(cat "$core"/case_rollout*/golden | grep -c '^PUT ')" -ge 3 ] \
+      && ! grep -l '^PUT .*/tracks/production$' "$core"/case_rollout*/golden | grep -q . \
+      && ! grep -l '^PUT .*/tracks/production$' "$core"/case_*/golden | sed 's|.*/case_||; s|/golden$||' | grep -vE '^(release|production-)' | grep -q .
+    ok "no rollout case reached production, and production was reached by release (a draft) and the production-* calls alone" $?
     # Every commit asks the one query and no other, whatever else the cases tried:
     # a commit left without it would cancel a review in progress.
     commits=$(grep -c '^POST .*:commit' "$core/all.golden")

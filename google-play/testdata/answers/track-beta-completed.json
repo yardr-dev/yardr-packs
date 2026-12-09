@@ -1,0 +1,16 @@
+{
+  "track": "beta",
+  "releases": [
+    {
+      "name": "43 (1.5.0)",
+      "versionCodes": ["43"],
+      "releaseNotes": [
+        {
+          "language": "de-DE",
+          "text": "Fehlerbehebungen und ein schnellerer Start."
+        }
+      ],
+      "status": "completed"
+    }
+  ]
+}

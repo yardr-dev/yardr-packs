@@ -1,0 +1,29 @@
+--- requests
+PUT /androidpublisher/v3/applications/com.example.app/edits/05360263870413764234/tracks/internal
+  auth: ok
+  accept: application/json
+  content-type: application/json
+  user-agent: yardr
+  body: {"releases":[{"releaseNotes":[{"language":"en-US","text":"Bug fixes and a faster start."}],"status":"completed","versionCodes":["43"]}],"track":"internal"}
+--- status
+0
+--- stdout
+{
+  "releases": [
+    {
+      "name": "43 (1.5.0)",
+      "releaseNotes": [
+        {
+          "language": "en-US",
+          "text": "Bug fixes and a faster start."
+        }
+      ],
+      "status": "completed",
+      "versionCodes": [
+        "43"
+      ]
+    }
+  ],
+  "track": "internal"
+}
+--- stderr

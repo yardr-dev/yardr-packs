@@ -1,0 +1,23 @@
+--- requests
+PUT /androidpublisher/v3/applications/com.example.app/edits/05360263870413764234/tracks/production
+  auth: ok
+  accept: application/json
+  content-type: application/json
+  user-agent: yardr
+  body: {"releases":[{"status":"halted","versionCodes":["43"]}],"track":"production"}
+--- status
+0
+--- stdout
+{
+  "releases": [
+    {
+      "status": "halted",
+      "userFraction": 0.05,
+      "versionCodes": [
+        "43"
+      ]
+    }
+  ],
+  "track": "production"
+}
+--- stderr

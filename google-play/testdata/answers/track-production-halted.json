@@ -1,0 +1,10 @@
+{
+  "track": "production",
+  "releases": [
+    {
+      "versionCodes": ["43"],
+      "status": "halted",
+      "userFraction": 0.05
+    }
+  ]
+}

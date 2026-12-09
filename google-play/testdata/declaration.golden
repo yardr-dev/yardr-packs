@@ -1,5 +1,5 @@
 {
-  "about": "Google Play tracks read, and a bundle uploaded, put on a track as a draft release and saved into the Play Console, where a person rolls it out.",
+  "about": "Google Play tracks read, and a bundle uploaded, put on a track as a draft release or rolled out on a testing track, and saved into the Play Console. A rollout on production is started, raised, halted and completed only on the operator's call card.",
   "base": "https://androidpublisher.googleapis.com",
   "calls": [
     {
@@ -223,6 +223,257 @@
         },
         "method": "PUT",
         "path": "/androidpublisher/v3/applications/{app}/edits/{edit}/tracks/{track}"
+      }
+    },
+    {
+      "about": "Roll a release out to everyone on a testing track, internal, closed (alpha) or open (beta), with its notes and, if given, its name. To put a version code that is already uploaded on the next track, make this call in a new edit with that version code, and upload nothing again. Production is not a track this call takes.",
+      "answer": {
+        "max": 65536,
+        "select": [
+          "track",
+          "releases"
+        ]
+      },
+      "kind": "update",
+      "name": "rollout",
+      "params": [
+        {
+          "log": true,
+          "max": 255,
+          "name": "app",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$",
+          "type": "string"
+        },
+        {
+          "log": true,
+          "max": 64,
+          "name": "edit",
+          "pattern": "^[0-9A-Za-z_-]{1,64}$",
+          "type": "string"
+        },
+        {
+          "log": true,
+          "name": "track",
+          "type": "enum",
+          "values": [
+            "internal",
+            "alpha",
+            "beta"
+          ]
+        },
+        {
+          "log": true,
+          "max": 10,
+          "name": "version",
+          "pattern": "^[0-9]{1,10}$",
+          "type": "string"
+        },
+        {
+          "default": "en-US",
+          "log": true,
+          "max": 6,
+          "name": "language",
+          "optional": true,
+          "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
+          "type": "string"
+        },
+        {
+          "max": 500,
+          "name": "notes",
+          "type": "string"
+        },
+        {
+          "max": 100,
+          "name": "name",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "request": {
+        "body": {
+          "releases": [
+            {
+              "name": "{name}",
+              "releaseNotes": [
+                {
+                  "language": "{language}",
+                  "text": "{notes}"
+                }
+              ],
+              "status": "completed",
+              "versionCodes": [
+                "{version}"
+              ]
+            }
+          ],
+          "track": "{track}"
+        },
+        "method": "PUT",
+        "path": "/androidpublisher/v3/applications/{app}/edits/{edit}/tracks/{track}"
+      }
+    },
+    {
+      "about": "Production only. Serve a release to a fraction of users, which stages it, raises the fraction of a staged rollout or resumes a halted one. It sends the version code, the fraction and the status, and no notes or name, so put those on first as a draft with release on production, and read the track back before the commit (README.md, \"Rolling out\"). It reaches real users when the edit is committed, so it is made on the operator's call card and granted to nobody.",
+      "answer": {
+        "max": 65536,
+        "select": [
+          "track",
+          "releases"
+        ]
+      },
+      "kind": "update",
+      "name": "production-rollout",
+      "params": [
+        {
+          "log": true,
+          "max": 255,
+          "name": "app",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$",
+          "type": "string"
+        },
+        {
+          "log": true,
+          "max": 64,
+          "name": "edit",
+          "pattern": "^[0-9A-Za-z_-]{1,64}$",
+          "type": "string"
+        },
+        {
+          "log": true,
+          "max": 10,
+          "name": "version",
+          "pattern": "^[0-9]{1,10}$",
+          "type": "string"
+        },
+        {
+          "log": true,
+          "name": "fraction",
+          "type": "enum",
+          "values": [
+            "0.01",
+            "0.02",
+            "0.05",
+            "0.1",
+            "0.2",
+            "0.5"
+          ]
+        }
+      ],
+      "request": {
+        "body": {
+          "releases": [
+            {
+              "status": "inProgress",
+              "userFraction": "{fraction}",
+              "versionCodes": [
+                "{version}"
+              ]
+            }
+          ],
+          "track": "production"
+        },
+        "method": "PUT",
+        "path": "/androidpublisher/v3/applications/{app}/edits/{edit}/tracks/production"
+      }
+    },
+    {
+      "about": "Production only. Stop serving a staged rollout. Google's words are that it \"will no longer be served to users\", and that users who already have it are unaffected. Made on the operator's call card, and granted to nobody.",
+      "answer": {
+        "max": 65536,
+        "select": [
+          "track",
+          "releases"
+        ]
+      },
+      "kind": "update",
+      "name": "production-halt",
+      "params": [
+        {
+          "log": true,
+          "max": 255,
+          "name": "app",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$",
+          "type": "string"
+        },
+        {
+          "log": true,
+          "max": 64,
+          "name": "edit",
+          "pattern": "^[0-9A-Za-z_-]{1,64}$",
+          "type": "string"
+        },
+        {
+          "log": true,
+          "max": 10,
+          "name": "version",
+          "pattern": "^[0-9]{1,10}$",
+          "type": "string"
+        }
+      ],
+      "request": {
+        "body": {
+          "releases": [
+            {
+              "status": "halted",
+              "versionCodes": [
+                "{version}"
+              ]
+            }
+          ],
+          "track": "production"
+        },
+        "method": "PUT",
+        "path": "/androidpublisher/v3/applications/{app}/edits/{edit}/tracks/production"
+      }
+    },
+    {
+      "about": "Production only. Serve a release to all users, which is how a staged rollout reaches 100%. Made on the operator's call card, and granted to nobody.",
+      "answer": {
+        "max": 65536,
+        "select": [
+          "track",
+          "releases"
+        ]
+      },
+      "kind": "update",
+      "name": "production-complete",
+      "params": [
+        {
+          "log": true,
+          "max": 255,
+          "name": "app",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$",
+          "type": "string"
+        },
+        {
+          "log": true,
+          "max": 64,
+          "name": "edit",
+          "pattern": "^[0-9A-Za-z_-]{1,64}$",
+          "type": "string"
+        },
+        {
+          "log": true,
+          "max": 10,
+          "name": "version",
+          "pattern": "^[0-9]{1,10}$",
+          "type": "string"
+        }
+      ],
+      "request": {
+        "body": {
+          "releases": [
+            {
+              "status": "completed",
+              "versionCodes": [
+                "{version}"
+              ]
+            }
+          ],
+          "track": "production"
+        },
+        "method": "PUT",
+        "path": "/androidpublisher/v3/applications/{app}/edits/{edit}/tracks/production"
       }
     },
     {

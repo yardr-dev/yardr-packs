@@ -21,9 +21,14 @@
 #          status, what the call kept of the answer and what it said on stderr;
 #          a call the declaration should turn away shows as no request at all.
 #          All the requests together are held to Google's documented addresses,
-#          to draft releases only, to a commit that always asks to be refused
-#          when changes are in review, and to none that carries
-#          changesNotSentForReview. The upload is the bundle's own bytes as
+#          to a table of what a release may be put as (a draft on any track,
+#          completed on a testing track or on production, and inProgress or
+#          halted on production alone, with a userFraction nowhere else),
+#          to a commit that always asks to be refused when changes are in
+#          review, and to none that carries changesNotSentForReview. That
+#          table's check is shown a bad PUT and refuses it, so that it
+#          cannot pass for want of a look. No preset and no grant SETUP.md
+#          teaches names a production-* call. The upload is the bundle's own bytes as
 #          application/octet-stream, and the sha256 the stand-in answers is the
 #          file's. No real login, token or network is used: the token is made up
 #          for each run and printed by testdata/fake-mint, the test's own mint.

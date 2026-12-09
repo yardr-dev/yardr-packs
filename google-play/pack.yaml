@@ -2,8 +2,10 @@
 # and into no depot. What Google Play is here: the declared source google-play,
 # which opens an edit of an app, reads its tracks, uploads a bundle from a file,
 # puts it on a track as a draft release with notes, and saves the edit into the
-# Play Console, where a person rolls it out. It rolls nothing out, and it cannot
-# hold a commit's changes back from Google's review (README.md says why). Its
+# Play Console, where a person rolls it out. It also rolls out: one call serves a
+# release to everyone on a testing track, and the production-* calls stage,
+# raise, resume, halt and complete a rollout on production. It cannot hold a commit's
+# changes back from Google's review (README.md says why). Its
 # credential mints from a gws login on this machine, by google-mint, the mint
 # command the pack brings beside its declaration, as the four google packs of
 # yardr do: applying the pack sets it, with no command typed, and a mint_command
@@ -34,7 +36,16 @@ sources:
 # updates that change nothing anyone sees: an edit is a copy that expires by
 # itself. stage is the one that writes anything, and what it writes waits in the
 # Play Console for a person to roll out. Its commit is granted after the first
-# commit has been made by hand and looked at (SETUP.md, step 7).
+# commit has been made by hand and looked at (SETUP.md, step 7). testing is stage
+# and rollout, which serves a release to everyone on a testing track: its testers
+# are people, but a testing track is not production, and rollout takes no other
+# track. No preset names a production-* call, and nothing grants one: they reach
+# real users once an edit is committed, so each is made on the operator's call
+# card (yardr bead ask --run "call google-play production-rollout ..."), which
+# shows every parameter and is made as the approving operator, who may make any
+# call. yardr has no declaration key that makes a call card-only, so this rests
+# on the grants: granting a production-* call to a group or a crew member hands
+# that group or member production.
 presets:
   read:
     about: List tracks and what stands on each, and open and abandon an edit; nothing anyone sees changes
@@ -44,3 +55,7 @@ presets:
     about: Read, then upload a bundle, put it on a track as a draft release and save the edit into the Play Console; nothing is rolled out, and Google decides whether the commit starts a review
     grants:
       google-play: [tracks, track, open, abandon, upload, release, commit]
+  testing:
+    about: Stage, then serve a release to everyone on a testing track, internal, closed (alpha) or open (beta); production is in no preset
+    grants:
+      google-play: [tracks, track, open, abandon, upload, release, rollout, commit]

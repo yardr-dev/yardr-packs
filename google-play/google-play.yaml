@@ -1,11 +1,17 @@
 # Google Play as a declared source. A crew member opens an edit of an app, reads
 # its tracks, uploads a bundle from a file into the edit, puts it on a track as a
 # draft release with release notes, and commits the edit. The commit saves the
-# draft into the Play Console, where a person rolls it out. No call rolls anything
-# out: the release's status is the fixed string draft and no parameter. Whether a
-# commit starts a review is Google's to decide, and no query of this file holds it
-# back (below). The pack has no completed or staged release, store listing,
-# picture, APK or in-app product.
+# draft into the Play Console, where a person rolls it out. Release is only that:
+# its status is the fixed string draft and no parameter. The pack also rolls out.
+# Rollout serves a release to everyone on a testing track, and the production-*
+# calls stage, raise, halt and complete a rollout on production, each with a fixed
+# status and a path that names production itself. The production-* calls reach
+# real users when the edit is committed, so no preset names one, nothing grants
+# one, and they are made on the operator's call card (README.md, "How production
+# stays the operator's"). Whether a commit starts a review is
+# Google's to decide, and no query of this file holds it back (below). The pack
+# has no store listing, picture, APK or in-app product, no country targeting or
+# in-app update priority, and no closed testing track but alpha.
 #
 # What was read, on 30 November 2026: Google's discovery document
 # (https://www.googleapis.com/discovery/v1/apis/androidpublisher/v3/rest, revision
@@ -36,6 +42,45 @@
 # bound on name below is the pack's. release sends the name when the call gives
 # one and none when it does not: the title is then Google's, made from the
 # bundle's version name alone.
+#
+# Rolling out was read on 9 December 2026: the reference page for edits.tracks
+# (https://developers.google.com/android-publisher/api-ref/rest/v3/edits.tracks)
+# and the Tracks guide (https://developers.google.com/android-publisher/tracks).
+# The reference page says it was last updated 26 November 2026 UTC, and the guide
+# 18 December 2025 UTC. A release's status is one of four,
+# and Google's words for them are:
+#   - draft: "The release's APKs are not being served to users."
+#   - inProgress: "The release's APKs are being served to a fraction of users,
+#     determined by 'userFraction'."
+#   - halted: "The release's APKs will no longer be served to users. Users who
+#     already have these APKs are unaffected."
+#   - completed: "The release will have no further changes. Its APKs are being
+#     served to all users, unless they are eligible to APKs of a more recent
+#     release."
+# The userFraction is a number: "Fraction of users who are eligible for a staged
+# release. 0 < fraction < 1. Can only be set when status is "inProgress" or
+# "halted"." A track's releases are, "In an update request, ... desired changes",
+# and versionCodes "Must include version codes to retain from previous releases."
+# The guide's bodies are these. To stage:
+# {"releases":[{"versionCodes":["99"],"userFraction":0.05,"status":"inProgress"}]}.
+# To raise: the same with 0.1. To halt: {"versionCodes":["99"],"status":"halted"}.
+# To resume: set the status back to inProgress. To complete: "status":"completed".
+# The production-* calls send those, and rollout the guide's completed release
+# with a name and notes. Neither page says, so none of it is known: whether a
+# version code already on one track may go on another without an upload
+# (promotion is rollout in a new edit with that version code, and was not tried),
+# whether userFraction is allowed off production (no call here sends one),
+# whether a release keeps its notes and name when a call leaves them out, as
+# each production-* call does (the track is read back for it, README.md,
+# "Rolling out"), how many releases a track holds, and whether Google takes
+# userFraction as a quoted number. That last one is the pack's own doing: yardr has no decimal parameter
+# (string, int, bool, enum, file and secret-file are its types), and a body value
+# that is exactly {param} goes as a JSON string for an enum, so userFraction is
+# sent as "0.05", not 0.05. Google's JSON reading of a double usually accepts a
+# quoted number, but no page says so. The first production try settles it
+# (README.md, "Not checked"). If Google answers 400, the fix is a decimal
+# parameter type in yardr, which is a bead of the yardr depot and not a change
+# here.
 #
 # What differs from the first plan for this pack is the commit. The plan had it
 # send changesNotSentForReview=true, to keep the edit's changes out of review.
@@ -78,8 +123,9 @@
 #
 # Not tried: no request was made to Google, because no Play Console is wired to
 # the yard yet. Every call was run through the real yardr against a stand-in that
-# answers the shapes above (README.md, "What was checked"). Where this file and
-# Google differ, Google is right.
+# answers the shapes above (README.md, "What was checked"). The calls that roll
+# out are as untried as the rest, and their hand tries stand in SETUP.md, step 7.
+# Where this file and Google differ, Google is right.
 #
 # There is no check call. A check is a read call that takes no parameter, and every
 # call of Play needs an app and an edit. Opening an edit to see that the source
@@ -96,7 +142,7 @@
 # answer is made twice. A second open drops the first edit. What Google answers to
 # a second upload or a second commit was not tried.
 name: google-play
-about: Google Play tracks read, and a bundle uploaded, put on a track as a draft release and saved into the Play Console, where a person rolls it out.
+about: Google Play tracks read, and a bundle uploaded, put on a track as a draft release or rolled out on a testing track, and saved into the Play Console. A rollout on production is started, raised, halted and completed only on the operator's call card.
 base: https://androidpublisher.googleapis.com
 credential:
   env: GOOGLE_TOKEN
@@ -176,6 +222,92 @@ calls:
       # the one key that is not always there: an optional parameter with no
       # default is left out of the body, key and all, when the call gives none.
       body: { track: "{track}", releases: [{ name: "{name}", versionCodes: ["{version}"], status: "draft", releaseNotes: [{ language: "{language}", text: "{notes}" }] }] }
+    answer: { select: [track, releases] }
+  rollout:
+    kind: update
+    about: Roll a release out to everyone on a testing track, internal, closed (alpha) or open (beta), with its notes and, if given, its name. To put a version code that is already uploaded on the next track, make this call in a new edit with that version code, and upload nothing again. Production is not a track this call takes.
+    params:
+      app: { type: string, pattern: '^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$', max: 255, log: true }
+      edit: { type: string, pattern: "^[0-9A-Za-z_-]{1,64}$", max: 64, log: true }
+      track: { type: enum, values: [internal, alpha, beta], log: true }   # internal, closed and open testing. Production and the form factors' tracks are not in it, so a rollout through this call cannot reach production
+      version: { type: string, pattern: "^[0-9]{1,10}$", max: 10, log: true }   # the bundle's version code: as upload answered it, or one already on another track
+      language: { type: string, pattern: "^[a-z]{2,3}(-[A-Z]{2})?$", max: 6, default: "en-US", log: true }   # as release has it
+      notes: { type: string, max: 500 }   # as release has it
+      name: { type: string, max: 100, optional: true }   # as release has it: left out, none is sent
+    request:
+      method: PUT
+      path: /androidpublisher/v3/applications/{app}/edits/{edit}/tracks/{track}
+      # The status is the fixed string completed, whose words are "Its APKs are
+      # being served to all users". The Tracks guide releases an APK on a track
+      # with {"versionCodes":["88"],"status":"completed"}, and its release-notes
+      # example is a completed release with a name and notes, as this body is.
+      # There is no userFraction: Google's page allows it only for inProgress and
+      # halted, and nothing read says whether a testing track takes one.
+      body: { track: "{track}", releases: [{ name: "{name}", versionCodes: ["{version}"], status: "completed", releaseNotes: [{ language: "{language}", text: "{notes}" }] }] }
+    answer: { select: [track, releases] }
+  production-rollout:
+    kind: update
+    about: Production only. Serve a release to a fraction of users, which stages it, raises the fraction of a staged rollout or resumes a halted one. It sends the version code, the fraction and the status, and no notes or name, so put those on first as a draft with release on production, and read the track back before the commit (README.md, "Rolling out"). It reaches real users when the edit is committed, so it is made on the operator's call card and granted to nobody.
+    params:
+      app: { type: string, pattern: '^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$', max: 255, log: true }
+      edit: { type: string, pattern: "^[0-9A-Za-z_-]{1,64}$", max: 64, log: true }
+      version: { type: string, pattern: "^[0-9]{1,10}$", max: 10, log: true }   # the version code of the release to stage, raise or resume
+      fraction: { type: enum, values: ["0.01", "0.02", "0.05", "0.1", "0.2", "0.5"], log: true }   # Google's page says only 0 < fraction < 1. These six steps are the pack's, so a card has a short list to read and 0.3 is refused. Serving everyone is production-complete's, and 1 is no fraction
+    request:
+      method: PUT
+      # The path names production itself and no parameter names a track, so no
+      # argument of this call reaches another one.
+      path: /androidpublisher/v3/applications/{app}/edits/{edit}/tracks/production
+      # The status is the fixed string inProgress, which Google's words say is
+      # "being served to a fraction of users, determined by 'userFraction'". The
+      # guide gives one body to stage and to raise, and resumes a halted release
+      # by setting its status back to inProgress, so this one call does all three.
+      # It has no notes, no name and no language, for two reasons. The call is made
+      # on a card, and a card is one line split at spaces with nothing quoted
+      # (yardr bead ask --run), which cannot carry free text. And yardr drops a body
+      # value only when it is exactly {param}, so a releaseNotes list of {language,
+      # text} with no text would still go, as a note with a language and nothing in
+      # it. A release's notes and name go on first, in the same edit, as a draft
+      # from release on production, and Google's pages do not say whether this call
+      # keeps them: the track is read back before the commit (README.md, "Rolling
+      # out").
+      # Google types userFraction as a number and yardr has no decimal parameter:
+      # a body value that is exactly {param} goes as a JSON string for an enum,
+      # so this sends "0.05" and not 0.05. Google's JSON reading of a double
+      # usually accepts a quoted number, but no page says so. The first production
+      # try settles it (README.md, "Not checked"); if Google answers 400, the fix
+      # is a decimal parameter type in yardr, and not a change here.
+      body: { track: "production", releases: [{ versionCodes: ["{version}"], status: "inProgress", userFraction: "{fraction}" }] }
+    answer: { select: [track, releases] }
+  production-halt:
+    kind: update
+    about: Production only. Stop serving a staged rollout. Google's words are that it "will no longer be served to users", and that users who already have it are unaffected. Made on the operator's call card, and granted to nobody.
+    params:
+      app: { type: string, pattern: '^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$', max: 255, log: true }
+      edit: { type: string, pattern: "^[0-9A-Za-z_-]{1,64}$", max: 64, log: true }
+      version: { type: string, pattern: "^[0-9]{1,10}$", max: 10, log: true }   # the version code of the release to halt
+    request:
+      method: PUT
+      path: /androidpublisher/v3/applications/{app}/edits/{edit}/tracks/production
+      # The guide's body for a halt: the version codes and the status, nothing
+      # else. No userFraction: Google's page allows one for halted, the guide's
+      # body has none, and this call sends none.
+      body: { track: "production", releases: [{ versionCodes: ["{version}"], status: "halted" }] }
+    answer: { select: [track, releases] }
+  production-complete:
+    kind: update
+    about: Production only. Serve a release to all users, which is how a staged rollout reaches 100%. Made on the operator's call card, and granted to nobody.
+    params:
+      app: { type: string, pattern: '^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$', max: 255, log: true }
+      edit: { type: string, pattern: "^[0-9A-Za-z_-]{1,64}$", max: 64, log: true }
+      version: { type: string, pattern: "^[0-9]{1,10}$", max: 10, log: true }   # the version code of the release to complete
+    request:
+      method: PUT
+      path: /androidpublisher/v3/applications/{app}/edits/{edit}/tracks/production
+      # The guide's body for completing a staged rollout. The status completed
+      # takes no fraction (Google's page allows userFraction for inProgress and
+      # halted alone), so none is sent.
+      body: { track: "production", releases: [{ versionCodes: ["{version}"], status: "completed" }] }
     answer: { select: [track, releases] }
   commit:
     kind: update
