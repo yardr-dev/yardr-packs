@@ -20,5 +20,6 @@
     "item": "read",
     "content": "read",
     "search": "read"
-  }
+  },
+  "needs": [ { "program": "jq" } ]
 }

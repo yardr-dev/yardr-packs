@@ -321,5 +321,10 @@
       "SNOWFLAKE_KEY_FILE"
     ]
   },
-  "name": "snowflake"
+  "name": "snowflake",
+  "needs": [
+    {
+      "program": "jq"
+    }
+  ]
 }

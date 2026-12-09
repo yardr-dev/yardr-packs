@@ -58,3 +58,8 @@ hear:
 
 identity:
   fold: lower
+
+# cloudflare-email/normalize runs jq on this machine. No install is named:
+# the yard names jq where it is missing, and the operator installs it.
+needs:
+  - { program: jq }

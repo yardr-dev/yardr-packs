@@ -364,3 +364,8 @@ calls:
         body: { representation: storage, value: "{body}" }
         version: { number: "{version}" }
     answer: { select: [id, status, version, _links], errors: [errors, message], max: 16384 }   # as create's; the next update's version is this answer's version.number plus one
+
+# confluence/mint runs jq on this machine. No install is named: the yard
+# names jq where it is missing, and the operator installs it.
+needs:
+  - { program: jq }

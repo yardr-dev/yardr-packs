@@ -3,7 +3,8 @@
 # Needs no network and no secret, done in seconds.
 #
 # normalize turns each Worker body in testdata/ into the yard's envelope;
-# its output must match the golden beside it byte for byte. Then the
+# its output must match the golden beside it byte for byte, and the
+# declaration must list jq, which normalize runs, under needs. Then the
 # Worker's own tests and the freshness of its committed bundle, where
 # node and its one dependency are present: the Worker is the operator's
 # to deploy (SETUP.md), so a machine without them still passes.
@@ -19,6 +20,16 @@ for f in testdata/plain.json testdata/html.json testdata/reply.json; do
     fail=1
   fi
 done
+# normalize runs jq, and the yard names a program missing from the machine
+# only if the declaration lists it under needs. Nothing here reads the file
+# through a yard, which would cost a server for one line: pack check has
+# read that it parses, and this looks that the entry stands.
+if grep -A1 -x 'needs:' cloudflare-email.yaml | grep -qE '^[[:space:]]+- \{ *program: jq[ ,}]'; then
+  echo "test: declaration lists jq under needs ok"
+else
+  echo "test: cloudflare-email.yaml does not list jq under needs, and normalize runs it"
+  fail=1
+fi
 if command -v node >/dev/null 2>&1; then
   if [ -d worker/node_modules/postal-mime ]; then
     if (cd worker && node --test 2>&1); then

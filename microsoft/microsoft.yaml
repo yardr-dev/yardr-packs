@@ -191,3 +191,8 @@ calls:
             from: "{from}"
             size: "{size}"
     answer: { select: [value], max: 262144 }
+
+# microsoft-mint runs jq on this machine. No install is named: the yard
+# names jq where it is missing, and the operator installs it.
+needs:
+  - { program: jq }

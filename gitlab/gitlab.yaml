@@ -251,3 +251,9 @@ calls:
       iid: { type: string, pattern: "^[1-9][0-9]{0,9}$", log: true }
     request: { method: GET, path: "/projects/{project}/issues/{iid}" }
     answer: { select: [iid, title, description, state, labels, author, assignees, milestone, created_at, updated_at, closed_at, due_date, confidential, issue_type, user_notes_count, merge_requests_count, web_url, references], max: 262144 }
+
+# gitlab/mr, gitlab/normalize and gitlab/thread run jq on this machine. No
+# install is named: the yard names jq where it is missing, and the operator
+# installs it.
+needs:
+  - { program: jq }

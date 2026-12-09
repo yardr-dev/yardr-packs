@@ -175,3 +175,9 @@ calls:
       path: /rest/api/3/search/jql
       body: { jql: "{jql}", maxResults: "{limit}", nextPageToken: "{page}", fields: [summary, status, issuetype, project, priority, assignee, labels, updated] }
     answer: { select: [issues, nextPageToken, isLast], max: 262144 }
+
+# jira/mint, jira/normalize and jira/thread run jq on this machine. No
+# install is named: the yard names jq where it is missing, and the operator
+# installs it.
+needs:
+  - { program: jq }

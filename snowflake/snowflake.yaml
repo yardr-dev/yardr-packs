@@ -219,3 +219,8 @@ calls:
       body: { statement: "{statement}", timeout: "{timeout}", database: "{database}", schema: "{schema}", warehouse: "{warehouse}", role: "{role}" }
     # stats is there for DML: the rows inserted, updated and deleted.
     answer: { select: [statementHandle, resultSetMetaData, data, stats], max: 262144 }
+
+# snowflake/mint runs jq on this machine. No install is named: the yard
+# names jq where it is missing, and the operator installs it.
+needs:
+  - { program: jq }

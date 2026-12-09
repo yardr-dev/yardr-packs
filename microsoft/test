@@ -112,8 +112,8 @@ if ! yaml2json microsoft.yaml > "$tmp/decl.json" 2> "$tmp/yaml.err"; then
   echo "test: microsoft.yaml cannot be read as data: $(cat "$tmp/yaml.err")"
   fail=1
 else
-  jq '{name, base, check: (.check // null), credential, kinds: (.calls | map_values(.kind))}' "$tmp/decl.json" > "$tmp/got.json"
-  if same "declaration (name, base, credential, kinds)" testdata/declaration.json "$tmp/got.json"; then
+  jq '{name, base, check: (.check // null), credential, kinds: (.calls | map_values(.kind)), needs}' "$tmp/decl.json" > "$tmp/got.json"
+  if same "declaration (name, base, credential, kinds, needs)" testdata/declaration.json "$tmp/got.json"; then
     echo "test: declaration ok"
   else
     fail=1

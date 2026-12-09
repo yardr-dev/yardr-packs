@@ -133,3 +133,8 @@ calls:
     about: What the credential may do, as the scopes its token holds.
     request: { method: GET, path: / }
     answer: { select: [auth] }
+
+# sentry/normalize and sentry/thread run jq on this machine. No install is
+# named: the yard names jq where it is missing, and the operator installs it.
+needs:
+  - { program: jq }

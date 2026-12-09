@@ -54,6 +54,11 @@
     "thread": "{1}#{2}"
   },
   "name": "sentry",
+  "needs": [
+    {
+      "program": "jq"
+    }
+  ],
   "thread": {
     "posted": [
       "sentry/thread",

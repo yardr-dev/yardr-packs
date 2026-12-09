@@ -234,5 +234,10 @@
     "env": "INFOMANIAK_CALENDAR_TOKEN",
     "header": "Authorization: Bearer {credential}"
   },
-  "name": "infomaniak-calendar"
+  "name": "infomaniak-calendar",
+  "needs": [
+    {
+      "program": "jq"
+    }
+  ]
 }

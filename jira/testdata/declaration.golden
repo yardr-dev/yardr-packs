@@ -155,6 +155,11 @@
     }
   },
   "name": "jira",
+  "needs": [
+    {
+      "program": "jq"
+    }
+  ],
   "path_template": "https://api.atlassian.com/ex/jira/{site}",
   "thread": {
     "assignee": "id",

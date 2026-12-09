@@ -585,5 +585,10 @@
     ]
   },
   "name": "confluence",
+  "needs": [
+    {
+      "program": "jq"
+    }
+  ],
   "path_template": "https://api.atlassian.com/ex/confluence/{site}/wiki"
 }

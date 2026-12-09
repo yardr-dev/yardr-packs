@@ -199,3 +199,8 @@ calls:
       path: /1/calendar/pim/event/{eventId}
     build: [infomaniak-calendar/build-edit]   # reads the event, merges what was given, prints the whole PUT body; refuses a call that gives nothing to change
     answer: { select: [result, data, error] }
+
+# infomaniak-calendar/build-edit runs jq on this machine. No install is
+# named: the yard names jq where it is missing, and the operator installs it.
+needs:
+  - { program: jq }

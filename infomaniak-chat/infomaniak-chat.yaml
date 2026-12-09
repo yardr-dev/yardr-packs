@@ -180,3 +180,9 @@ thread:
   reply:  [infomaniak-chat/thread, reply]      # in  {thread, parent, body, key}      out {id}
   posted: [infomaniak-chat/thread, posted]     # in  {thread, key}                    out {} always
   read:   [infomaniak-chat/thread, read]       # in  {thread}                         out {messages: [...]}
+
+# infomaniak-chat/normalize and infomaniak-chat/thread run jq on this
+# machine. No install is named: the yard names jq where it is missing, and
+# the operator installs it.
+needs:
+  - { program: jq }

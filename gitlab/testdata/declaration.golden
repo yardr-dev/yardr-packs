@@ -462,6 +462,11 @@
     "thread": "{1}#{2}"
   },
   "name": "gitlab",
+  "needs": [
+    {
+      "program": "jq"
+    }
+  ],
   "thread": {
     "assignee": "key",
     "labels": true,

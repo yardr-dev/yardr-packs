@@ -176,6 +176,11 @@
     }
   },
   "name": "infomaniak-chat",
+  "needs": [
+    {
+      "program": "jq"
+    }
+  ],
   "thread": {
     "posted": [
       "infomaniak-chat/thread",
