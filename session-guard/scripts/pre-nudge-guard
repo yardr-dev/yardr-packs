@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""Classify the visible editor of one automatic nudge target."""
+
+import json
+import os
+import re
+import subprocess
+import sys
+
+PROMPT = {"claude": "❯", "codex": "›", "grok": "❯", "agy": ">", "muse": "❯", "kimi": ">"}
+HINT_COLORS = {
+    "agy": {"38;5;8"},
+    "muse": {"38;2;103;108;116", "38;2;114;116;131"},
+}
+
+# SessionScreen returns rendered rows with SGR styling. Keep the columns in
+# the plain and typed rows aligned while blanking out styled placeholder text.
+ANSI = re.compile(r"(\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-_])")
+RULE = re.compile(r"─{2,}")
+VOICE_DIVIDER = re.compile(r"──+ Voice input .+ ──+")
+AGY_TASK = re.compile(r"  ● \[[0-9]{2}:[0-9]{2}:[0-9]{2}\] .+ running")
+BOX_TOP = re.compile(r"( *)╭─+╮")
+BOX_BOTTOM = re.compile(r"( *)╰─.*╯")
+
+
+def style(params, faint, fg):
+    codes = iter(params.split(";"))
+    for code in codes:
+        if code in ("", "0"):
+            faint, fg = False, ""
+        elif code == "2":
+            faint = True
+        elif code == "22":
+            faint = False
+        elif code == "39":
+            fg = ""
+        elif code in ("38", "48", "58"):
+            mode = next(codes, "")
+            count = {"5": 1, "2": 3}.get(mode, 0)
+            color = [next(codes, "") for _ in range(count)]
+            if code == "38" and count and all(color):
+                fg = ";".join([code, mode, *color])
+        elif code.isdecimal() and 90 <= int(code) <= 97:
+            fg = f"38;5;{int(code) - 82}"
+        elif code.isdecimal() and 30 <= int(code) <= 37:
+            fg = f"38;5;{int(code) - 30}"
+    return faint, fg
+
+
+def screen_rows(screen, kind):
+    plain, typed = [], []
+    faint, fg = False, ""
+    hints = HINT_COLORS.get(kind, ())
+    for line in screen.splitlines():
+        parts = ANSI.split(line)
+        visible, input_text = [], []
+        for i, part in enumerate(parts):
+            if i % 2 == 0:
+                visible.append(part)
+                input_text.append(" " * len(part) if faint or fg in hints else part)
+            elif part.startswith("\x1b[") and part.endswith("m"):
+                faint, fg = style(part[2:-1], faint, fg)
+        plain.append("".join(visible).rstrip())
+        typed.append("".join(input_text))
+    return plain, typed
+
+
+def has_mark(line, mark):
+    return line.startswith(mark) and (len(line) == len(mark) or line[len(mark)].isspace())
+
+
+def last_matching(rows, pattern):
+    return next((i for i in range(len(rows) - 1, -1, -1) if pattern.fullmatch(rows[i])), -1)
+
+
+def ruled_input(plain, typed, kind, mark):
+    end = last_matching(plain, RULE)
+    if end < 2:
+        return []
+    if kind == "agy":
+        # The bottom-most rule on an idle screen can close the task strip.
+        # A strip has at least one timestamped task and shares the input's
+        # lower rule. Task-looking text inside the editor stays input.
+        if not plain[end + 1:] or not plain[end + 1].startswith("? for shortcuts"):
+            return []
+        if any(plain[end + 2:]):
+            return []
+        start_strip = end - 1
+        while start_strip > 0 and AGY_TASK.fullmatch(plain[start_strip]):
+            start_strip -= 1
+        if start_strip < end - 1 and plain[start_strip] == plain[end]:
+            end = start_strip
+
+    for top in range(end - 2, -1, -1):
+        divider = plain[top] == plain[end]
+        if kind == "muse":
+            divider = divider or VOICE_DIVIDER.fullmatch(plain[top])
+        if divider and has_mark(plain[top + 1], mark):
+            start = top + 1
+            # A later prompt at column zero belongs to a different editor.
+            if any(row and not row[0].isspace() for row in plain[start + 1:end]):
+                return []
+            if (
+                kind == "claude"
+                and plain[start][len(mark):].strip() == "Press up to edit queued messages"
+                and len(typed[start][len(mark):].strip()) <= 1
+            ):
+                return typed[start + 1:end]
+            return [typed[start][len(mark):], *typed[start + 1:end]]
+    return []
+
+
+def boxed_input(plain, typed, mark, inset):
+    end = last_matching(plain, BOX_BOTTOM)
+    top = last_matching(plain, BOX_TOP)
+    if top < 0 or end <= top + 1:
+        return []
+    edge = " " * inset + "│"
+    if not plain[top].startswith(" " * inset + "╭") or not plain[end].startswith(" " * inset + "╰"):
+        return []
+    start = top + 1
+    if not all(row.startswith(edge) and row.endswith("│") for row in plain[start:end]):
+        return []
+    prefix = edge + " "
+    if not plain[start].startswith(prefix) or not has_mark(plain[start][len(prefix):-1].rstrip(), mark):
+        return []
+    return [
+        typed[i][len(prefix) + len(mark) if i == start else len(edge):len(plain[i]) - 1]
+        for i in range(start, end)
+    ]
+
+
+def codex_input(plain, typed, mark):
+    for i in range(len(plain) - 1, -1, -1):
+        if has_mark(plain[i], mark):
+            end = i + 1
+            while end < len(plain) and plain[end].startswith("  "):
+                end += 1
+            return [typed[i][len(mark):], *typed[i + 1:end]]
+    return []
+
+
+def has_draft(screen, kind):
+    plain, typed = screen_rows(screen, kind)
+    mark = PROMPT[kind]
+    if kind == "codex":
+        rows = codex_input(plain, typed, mark)
+    elif kind == "grok":
+        rows = boxed_input(plain, typed, mark, inset=2)
+    elif kind == "kimi":
+        rows = boxed_input(plain, typed, mark, inset=1)
+    else:
+        rows = ruled_input(plain, typed, kind, mark)
+    return any(row.strip() for row in rows)
+
+
+def rpc(yard_home, method, args):
+    reply = subprocess.run(
+        ["curl", "-q", "--silent", "--fail", "--noproxy", "*", "--max-time", "1.5",
+         "--unix-socket", os.path.join(yard_home, "yard.sock"),
+         "--data-binary", "@-", f"http://yard/call/{method}"],
+        input=json.dumps(args).encode(),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        check=True,
+        timeout=1.6,
+    )
+    envelope = json.loads(reply.stdout)
+    if "error" in envelope:
+        raise ValueError("yardr refused the read")
+    return envelope["result"]
+
+
+def read_screen(target):
+    home = target["yard_home"]
+    crew = rpc(home, "GetCrew", {"name": target["crew"]})
+    user = target["user"]
+    session = crew["conversations"][user] if user else crew
+    handle = session["handle"]
+    if session["state"] != "running" or handle["pane"] != target["pane"]:
+        return ""
+    agent = handle["agent"]
+    if not isinstance(agent, str) or not agent:
+        return ""
+    screen = rpc(home, "SessionScreen", {"session": agent})["screen"]
+    return screen if isinstance(screen, str) else ""
+
+
+def decide(target):
+    kind = target["kind"]
+    if not target["unread"] or kind not in PROMPT:
+        return {"action": "allow"}
+    try:
+        screen = read_screen(target)
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+        return {"action": "allow"}
+    if has_draft(screen, kind):
+        return {"action": "hold", "reason": f"draft text detected in {kind} pane"}
+    return {"action": "allow"}
+
+
+def main():
+    try:
+        target = json.load(sys.stdin)
+        valid = (
+            all(isinstance(target[key], str) for key in ("crew", "user", "pane", "kind", "yard_home"))
+            and all(target[key] for key in ("crew", "pane", "kind", "yard_home"))
+            and all(type(target[key]) is int and target[key] >= 0 for key in ("unread", "last_seq"))
+        )
+    except (ValueError, KeyError, TypeError):
+        valid = False
+    if not valid:
+        print("session-guard: invalid pre-nudge payload", file=sys.stderr)
+        return 1
+    print(json.dumps(decide(target), separators=(",", ":")))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

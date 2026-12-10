@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""Exercise the executable against synthetic harness screens and a local RPC peer."""
+
+from http.server import BaseHTTPRequestHandler
+import json
+import os
+from pathlib import Path
+from socketserver import UnixStreamServer
+import subprocess
+import tempfile
+import threading
+import unittest
+
+GUARD = Path(__file__).resolve().parent / "scripts" / "pre-nudge-guard"
+RULE = "─" * 40
+DRAFT = "synthetic-private-draft"
+AGY_TASKS = "  ● [12:03:04] build running\n  ● [12:03:05] tests running"
+ALLOW = {"action": "allow"}
+
+
+def hold(kind):
+    return {"action": "hold", "reason": f"draft text detected in {kind} pane"}
+
+
+def ruled(prompt, text, footer, head=RULE, strip=""):
+    return f"{head}\n{prompt} {text}\n{RULE}\n{strip}{footer}"
+
+
+def boxed(prompt, text, inset, bottom=""):
+    margin = " " * inset
+    return (
+        f"{margin}╭{RULE}╮\n"
+        f"{margin}│ {prompt} {text:<36} │\n"
+        f"{margin}╰{bottom}{RULE[len(bottom):]}╯"
+    )
+
+
+def gray(text):
+    return f"\x1b[90m{text}\x1b[0m"
+
+
+def faint(text):
+    return f"\x1b[1;2m{text}\x1b[22m"
+
+
+class RPCPeer(BaseHTTPRequestHandler):
+    def do_POST(self):
+        args = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.server.calls.append((self.path, args))
+        reply = json.dumps(self.server.responses.get(self.path)).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(reply)))
+        self.end_headers()
+        self.wfile.write(reply)
+
+    def log_message(self, *_):
+        pass
+
+
+class GuardTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        scratch = tempfile.TemporaryDirectory(prefix="sg-", dir="/tmp")
+        cls.addClassCleanup(scratch.cleanup)
+        cls.home = scratch.name
+        cls.peer = UnixStreamServer(os.path.join(cls.home, "yard.sock"), RPCPeer)
+        cls.addClassCleanup(cls.peer.server_close)
+        worker = threading.Thread(target=cls.peer.serve_forever, kwargs={"poll_interval": 0.01})
+        worker.start()
+        cls.addClassCleanup(worker.join)
+        cls.addClassCleanup(cls.peer.shutdown)
+
+    def gate(self, kind, screen="", *, user="", pane="p1", home=None,
+             screen_reply=None, unread=1):
+        self.peer.calls = []
+        self.peer.responses = {
+            "/call/GetCrew": {"result": {
+                "state": "running", "handle": {"pane": "p1", "agent": "crew-line"},
+                "conversations": {"reader": {
+                    "state": "running", "handle": {"pane": "p2", "agent": "crew-reader"},
+                }},
+            }},
+            "/call/SessionScreen": screen_reply or {"result": {"screen": screen}},
+        }
+        target = {
+            "crew": "crew", "user": user, "pane": pane, "kind": kind,
+            "unread": unread, "last_seq": 7, "yard_home": home or self.home,
+        }
+        proc = subprocess.run(
+            [GUARD], input=json.dumps(target), text=True, capture_output=True, timeout=5,
+            env={"HOME": self.home, "PATH": os.defpath, "PYTHONUTF8": "1"},
+        )
+        self.assertEqual(proc.returncode, 0)
+        self.assertEqual(proc.stderr, "")
+        self.assertNotIn(DRAFT, proc.stdout)
+        return json.loads(proc.stdout)
+
+    def test_harness_editors(self):
+        screens = {
+            "claude": (lambda s: ruled("❯", s, "  ⏵⏵ auto mode on"), faint('Try "fix typecheck"')),
+            "codex": (lambda s: f"› {s}\n \n  GPT-6 · low\n  ? for shortcuts", faint("Ask Codex to do anything")),
+            "grok": (lambda s: boxed("❯", s, 2, "── Grok 4.7 ─"), faint("Ask Grok")),
+            "agy": (lambda s: ruled(">", s, "? for shortcuts  auto · medium"), gray("Auto mode: edits & safe commands auto-approved (shift+tab to cycle)")),
+            "muse": (lambda s: ruled("❯", s, "  muse-spark · max", head="── Voice input (alt(option)+v to start) ──"), "\x1b[38;2;103;108;116mAsk to monitor a build\x1b[m"),
+            "kimi": (lambda s: boxed(">", s, 1), "\x1b[7m \x1b[0m"),
+        }
+        for kind, (editor, placeholder) in screens.items():
+            for label, text, expected in (
+                ("empty", "", ALLOW), ("placeholder", placeholder, ALLOW),
+                ("draft", DRAFT, hold(kind)),
+            ):
+                with self.subTest(kind=kind, case=label):
+                    # Old submitted content can use the same prompt marker.
+                    history = "❯ earlier message\r\n› earlier message\r\n> earlier message\r\n\r\n"
+                    self.assertEqual(self.gate(kind, history + editor(text)), expected)
+
+    def test_ambiguous_earlier_message_without_current_box(self):
+        self.assertEqual(self.gate("grok", f"  ❯ {DRAFT}\nDone."), ALLOW)
+
+    def test_styled_placeholder_words_typed(self):
+        for style in ("", "\x1b[38;2;2;2;2m", "\x1b[38;5;2m", "\x1b[1;2m\x1b[22m"):
+            with self.subTest(style=style):
+                self.assertEqual(self.gate("codex", f"› {style}Ask Codex to do anything"), hold("codex"))
+
+    def test_muse_second_gray_hint_without_hiding_typed_text(self):
+        hint = "\x1b[38;2;114;116;131mTab queues or steers while a run is active"
+        self.assertEqual(self.gate("muse", ruled("❯", hint, "muse footer")), ALLOW)
+        self.assertEqual(self.gate("muse", ruled("❯", DRAFT + hint, "muse footer")), hold("muse"))
+
+    def test_claude_queued_hint_with_cursor_on_one_character(self):
+        hint = "P\x1b[2mress up to edit queued messages\x1b[m"
+        self.assertEqual(self.gate("claude", ruled("❯", hint, "claude footer")), ALLOW)
+
+    def test_claude_blank_first_row_and_pasted_prompt(self):
+        self.assertEqual(
+            self.gate("claude", ruled("❯", f"\n\n  {DRAFT}\n  ❯", "claude footer")),
+            hold("claude"),
+        )
+
+    def test_agy_background_strip(self):
+        strip = f"{AGY_TASKS}\n{RULE}\n"
+        for text, expected in (("", ALLOW), (gray("Plan mode"), ALLOW),
+                               (f"\n  {DRAFT}", hold("agy"))):
+            with self.subTest(expected=expected):
+                self.assertEqual(
+                    self.gate("agy", ruled(">", text, "? for shortcuts  auto · 2 task(s)", strip=strip)),
+                    expected,
+                )
+
+    def test_agy_task_like_editor_text(self):
+        self.assertEqual(
+            self.gate("agy", ruled(">", f"\n{AGY_TASKS}", "? for shortcuts  auto")),
+            hold("agy"),
+        )
+
+    def test_conversation_uses_matched_pane(self):
+        self.assertEqual(self.gate("codex", f"› {DRAFT}", user="reader", pane="p2"), hold("codex"))
+        self.assertEqual(self.peer.calls, [
+            ("/call/GetCrew", {"name": "crew"}),
+            ("/call/SessionScreen", {"session": "crew-reader"}),
+        ])
+
+    def test_changed_or_unreadless_target(self):
+        self.assertEqual(self.gate("codex", f"› {DRAFT}", user="reader", pane="p1"), ALLOW)
+        self.assertEqual(self.peer.calls, [("/call/GetCrew", {"name": "crew"})])
+        self.assertEqual(self.gate("codex", f"› {DRAFT}", unread=0), ALLOW)
+        self.assertEqual(self.peer.calls, [])
+
+    def test_screen_read_failure(self):
+        self.assertEqual(self.gate("codex", home=self.home + "/missing"), ALLOW)
+        self.assertEqual(self.gate("codex", screen_reply={"error": {"message": DRAFT}}), ALLOW)
+        self.assertEqual(self.gate("codex", screen_reply={"result": {"screen": {"other": DRAFT}}}), ALLOW)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,5 @@
+name: session-guard
+api: 9
+kind: git
+setup: SETUP.md
+needs: [python3, curl]
