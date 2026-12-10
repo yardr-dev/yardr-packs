@@ -321,7 +321,8 @@ lines'; do
       ./sentry/thread "$1" <"$d/in" >"$tmp/stdout" 2>"$tmp/stderr"
     rc=$?
     [ "$rc" != 0 ] && [ ! -s "$tmp/stdout" ] && [ ! -s "$tmp/requests" ] && [ "$(cat "$tmp/stderr")" = "SENTRY_TOKEN is not set, or holds a character a Sentry token has none of" ]
-    ok "thread $1 with the token '$(printf '%s' "$t" | tr '\n' '~')' is refused, sending nothing and saying nothing of it" $? "exit $rc: $(head -c 200 "$tmp/stderr")"
+    r=$?
+    ok "thread $1 with the token '$(printf '%s' "$t" | tr '\n' '~')' is refused, sending nothing and saying nothing of it" "$r" "exit $rc: $(head -c 200 "$tmp/stderr")"
   done
 done
 
