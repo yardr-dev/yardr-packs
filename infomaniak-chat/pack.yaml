@@ -14,7 +14,7 @@
 # setup notes. Answering in a thread (yardr reply) needs no grant: it
 # speaks with the answering crew member's own copy of the bot token.
 name: infomaniak-chat
-api: 7
+api: 11
 kind: source
 setup: SETUP.md
 

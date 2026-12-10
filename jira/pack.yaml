@@ -13,6 +13,7 @@
 # site's host, or, for a token with scopes, the site's cloud id, on a card
 # or at a terminal, and copy nothing.
 name: jira
+api: 11
 kind: source
 setup: SETUP.md
 

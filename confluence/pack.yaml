@@ -23,7 +23,7 @@
 # yardr that reads less is told to upgrade and is not given an error about
 # the path.
 name: confluence
-api: 3
+api: 11
 kind: source
 setup: SETUP.md
 

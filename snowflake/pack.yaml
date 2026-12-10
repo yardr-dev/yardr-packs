@@ -17,6 +17,7 @@
 # granted a call acts as that one Snowflake user: what its role may read or
 # change is the bound, whatever the calls accept.
 name: snowflake
+api: 11
 kind: source
 setup: SETUP.md
 

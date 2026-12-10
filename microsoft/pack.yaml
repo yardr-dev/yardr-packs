@@ -20,7 +20,7 @@
 # app reads whatever it was consented to, one identity for the yard, so
 # every agent granted a call reads all of it.
 name: microsoft
-api: 8
+api: 11
 kind: source
 setup: SETUP.md
 

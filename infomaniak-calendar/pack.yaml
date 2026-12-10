@@ -16,6 +16,7 @@
 # setup notes. Every agent granted a call acts as the one Infomaniak user the
 # token was made for.
 name: infomaniak-calendar
+api: 11
 kind: source
 setup: SETUP.md
 

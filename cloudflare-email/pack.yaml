@@ -11,6 +11,7 @@
 # The source is named cloudflare-email: a pack is named after the
 # service it talks to.
 name: cloudflare-email
+api: 11
 kind: source
 setup: SETUP.md
 
