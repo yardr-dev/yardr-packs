@@ -98,8 +98,9 @@ else
          and .credential.env == "GOOGLE_TOKEN" and .credential.header == "Authorization: Bearer {credential}"
          and .credential.mint_command == ["google-mint"] and .credential.mint_scopes == ["https://www.googleapis.com/auth/androidpublisher"]
          and .credential.mint == ["GOOGLE_ACCOUNT"] and .credential.not_secret == ["GOOGLE_ACCOUNT"] and .credential.bound == ["GOOGLE_ACCOUNT"]
-         and (.credential.login.run | length) == 2 and (.credential.login.run[0] | test("^gws auth login --scopes https://www.googleapis.com/auth/androidpublisher$"))
-         and .credential.login.run[1] == "gws auth export --unmasked"
+         and (.credential.login.run | length) == 1 and (.credential.login.run[0] | test("^gws auth login --scopes https://www.googleapis.com/auth/androidpublisher$"))
+         and (.credential.login.paste | startswith("nothing to paste: run this on the yard"))
+         and (.credential.login.paste | endswith("and the mint reads the login there"))
          and .needs == [{"program": "gws", "env": "GWS_BIN", "install": ["install-gws"]}]' "$core/declaration.json" >/dev/null
   ok "the declaration is Google Play's base with eleven calls (two GET reads; POST an edit, POST a bundle, PUT a release, PUT a rollout, three PUTs to production, POST a commit, DELETE an edit), every path an edit's, a release's status is the fixed draft with no status parameter, rollout's is the fixed completed on an enum of the three testing tracks, the production calls' path names production and none has a track, notes, language or name parameter, userFraction stands in production-rollout alone and takes one of six steps, a commit's one query is fixed with no parameter for it and no call sends changesNotSentForReview, a bundle is the file alone as the body, the credential is a Bearer token minted by google-mint for the androidpublisher scope, and it needs gws, installed by install-gws" $?
 
@@ -137,10 +138,10 @@ else
 
   # -- SETUP.md says what to enable, whose rights, which login, and what to try
   grep -q 'Google Play Android Developer API' SETUP.md && grep -q 'play.google.com/console' SETUP.md && grep -q 'Users and permissions' SETUP.md \
-    && grep -q 'https://www.googleapis.com/auth/androidpublisher' SETUP.md && grep -q -e '--scopes' SETUP.md && grep -q 'gws auth export --unmasked' SETUP.md \
+    && grep -q 'https://www.googleapis.com/auth/androidpublisher' SETUP.md && grep -q -- '--scopes' SETUP.md && grep -q "as the user whose home the yard server runs under" SETUP.md && ! grep -q -e 'secret-google' -e 'export --unmasked' -e 'sign-in card' SETUP.md \
     && grep -q 'connector setup google-play' SETUP.md && grep -q 'yardr pack apply <pack dir>' SETUP.md \
     && grep -q 'yardr call google-play open app=<package>' SETUP.md && grep -q 'yardr call google-play tracks app=<package> edit=<edit>' SETUP.md && grep -q 'yardr call google-play abandon app=<package> edit=<edit>' SETUP.md
-  ok "SETUP.md names the API to enable, the Play Console permission, the login with the androidpublisher scope and --scopes, the export, the setup card, the apply, and the first try: open, tracks, abandon" $?
+  ok "SETUP.md names the API to enable, the Play Console permission, the local login with the androidpublisher scope and --scopes, the setup card, the apply, and the first try: open, tracks, abandon" $?
   # What a commit of a draft does about review is not known (README.md), so SETUP.md
   # has the first one made by hand on the internal testing track with the
   # Publishing overview looked at before and after, and commit granted only then.

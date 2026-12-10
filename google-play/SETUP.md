@@ -30,18 +30,9 @@ Commands below call the pack's directory (the `google-play` directory of the yar
    ```sh
    gws auth status
    ```
-   `user` is the account's address, which step 2 invited and step 5 gives the yard. `scopes` must hold `https://www.googleapis.com/auth/androidpublisher`, else every call comes back 403. Export the login:
-   ```sh
-   gws auth export --unmasked
-   ```
-   The export holds a refresh token, so it goes to the yard by card, answered where the field shows dots. `yardr docs google` (step 1) says which door gives which. A crew member asks:
-   ```sh
-   yardr bead ask <bead> - --secret-google <the account gws auth status showed> <<'ASK'
-   The yard's Google sign-in
-   Sign in with gws auth login on your machine, then paste gws auth export --unmasked.
-   ASK
-   ```
-   On a yard that runs on the machine that signs in, no card is needed: the login is read where it stands.
+   `user` is the account's address, which step 2 invited and step 5 gives the yard. `scopes` must hold `https://www.googleapis.com/auth/androidpublisher`, else every call comes back 403.
+
+   Run `gws auth login` on the yard's machine, as the user whose home the yard server runs under. The mint reads the login where it stands. A yard on another machine or a hosted yard cannot take the Play login today: yardr has no paste card for it, and google-play leaves the hosted mint out.
 
 4. **The pack.** As the operator, in a terminal, from the yardr-packs checkout with nothing uncommitted in it. The setup card of step 5 is refused for a pack applied from a directory that has changed since. Read the plan first. It names two programs with their sha256: `google-mint`, a copy of the mint the four google packs of yardr bring, and `install-gws`, a copy of the install they bring for gws. The apply copies both into the yard and runs neither.
    ```sh

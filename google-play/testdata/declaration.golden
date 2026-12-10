@@ -549,10 +549,9 @@
     "env": "GOOGLE_TOKEN",
     "header": "Authorization: Bearer {credential}",
     "login": {
-      "paste": "paste the whole output of gws auth export --unmasked into the Google sign-in card for this account, and give no other card the export",
+      "paste": "nothing to paste: run this on the yard's machine, as the user its server runs under, and the mint reads the login there",
       "run": [
-        "gws auth login --scopes https://www.googleapis.com/auth/androidpublisher",
-        "gws auth export --unmasked"
+        "gws auth login --scopes https://www.googleapis.com/auth/androidpublisher"
       ]
     },
     "mint": [
