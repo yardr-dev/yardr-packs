@@ -51,22 +51,30 @@ Commands below call the pack's directory (the `google-play` directory of the yar
    yardr pack apply <pack dir>
    ```
 
-5. **The setup card.** One card carries the account and the grants. A crew member asks, and the operator answers in footplate or in `yardr chat` (`ctrl+o`). The operator asking it of themselves is refused, since the operator needs no card: step 6 has the typed commands. The account is typed once and then picked: where another google pack has it, the card lists that pack's file to take with `--account` (`yardr docs google`, step 3). The card has one option per preset, which step 6 lists. It shows the pack's login line, and that line lists the Play scope alone, so the card says to add the other scopes. It recommends `read`, the first try's:
+5. **The setup card.** Two cards carry the apply, the grants and the account. A crew member asks the first, and the operator approves it in footplate or in `yardr chat` (`ctrl+o`), or at a terminal with `yardr bead answer <bead> <ask> --approve`. The operator asking it of themselves is refused, since the operator needs no card: step 6 has the typed commands. The preset is in the command, one of the three step 6 lists, and the first try's is `read`. The card says what the preset grants and that no account is set, and it shows the pack's login line, which lists the Play scope alone, so the card says to add the other scopes. `--account new` leaves the account to the second card. Where another google pack has the account, `--account <its source>` takes it from there instead, as `--account google-mail` does (`yardr docs google`, step 3):
    ```sh
-   yardr bead ask <bead> - --setup google-play --crew yardmaster --recommend 1 <<'ASK'
+   yardr bead ask <bead> - <<'ASK'
    Q: Set up Google Play for the yardmaster?
    C: The yardmaster reads an app's tracks and opens and drops edits. It stages no release yet.
    C: The login line below lists the Play scope alone. Log in with the scopes of every other google pack the yard uses as well, or they are lost (SETUP.md, step 3).
-   W: the first try only reads; staging a release can follow
+   R: connector setup google-play --crew yardmaster --preset read --account new
    ASK
    ```
+   The second card is a secret card for the account: the address `gws auth status` showed in step 3, which the operator gives where the field shows dots, at a terminal with `yardr bead answer <bead> <ask> --secret`. It asks for no token, since the mint makes one for each call:
+   ```sh
+   yardr bead ask <bead> - --secret google-play <<'ASK'
+   The yard's Google address
+   The address gws auth status showed in SETUP.md step 3: the address alone, no token.
+   ASK
+   ```
+   Once the address stands, another preset is the first card asked again with another `--preset`, and with `--account keep` in place of `--account new`, since yardr refuses `new` for a source that holds an account already.
 
 6. **Who may call what.** A pack of kind source asks no grants at import. `yardr pack show google-play` prints three suggested presets:
    1. `read`: `tracks`, `track`, `open` and `abandon`. An edit is a copy of the live app that expires by itself, so opening and dropping one changes nothing anyone sees.
    2. `stage`: those, and `upload`, `release` and `commit`. These put a bundle in the edit, a draft release on a track, and save the edit into the Play Console. A person rolls the draft out there.
    3. `testing`: those, and `rollout`, which serves a release to everyone on a testing track: `internal`, `alpha` (closed) or `beta` (open). It takes no other track, so it cannot reach production.
 
-   A pack applied from a directory takes no preset on the command line, so by hand each call is granted by name, and `read` covers every read call. The operator types them:
+   `yardr source grant` takes no `--preset` for a pack applied from a directory, so by hand each call is granted by name, and `read` covers every read call. The operator types them:
    ```sh
    yardr source grant google-play read --crew yardmaster
    ```
@@ -76,7 +84,7 @@ Commands below call the pack's directory (the `google-play` directory of the yar
    ```sh
    yardr source grant google-play abandon --crew yardmaster
    ```
-   Grant the three that stage a release after step 7's first try has worked, and `commit` last, after its first commit by hand has been looked at. Or pick `stage` on the card of step 5 asked again then:
+   Grant the three that stage a release after step 7's first try has worked, and `commit` last, after its first commit by hand has been looked at. Or ask the card of step 5 again then with `--preset stage --account keep`, which grants all three at once, `commit` included. By hand:
    ```sh
    yardr source grant google-play upload --crew yardmaster
    ```
@@ -86,7 +94,7 @@ Commands below call the pack's directory (the `google-play` directory of the yar
    ```sh
    yardr source grant google-play commit --crew yardmaster
    ```
-   `rollout` comes after the rollout tries of step 7, by picking `testing` on the card of step 5 asked again, or by hand:
+   `rollout` comes after the rollout tries of step 7, by asking the card of step 5 again with `--preset testing --account keep`, or by hand:
    ```sh
    yardr source grant google-play rollout --crew yardmaster
    ```

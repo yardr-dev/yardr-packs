@@ -163,21 +163,28 @@ Checked offline, by `./test` and the gate:
   nobody notified;
 - the grants SETUP.md teaches, the check call, and `source check` finding
   `edit`'s program;
-- the cards SETUP.md names, in a scratch yard on 1 December 2026 (yardr build
-  `0bf7e9c50b19`), with the pack applied from a clean checkout. Asked as the
-  yardmaster, `--setup infomaniak-calendar --crew yardmaster` is taken: the
-  card carries the token `INFOMANIAK_CALENDAR_TOKEN` to type unseen, the
-  declaration and `build-edit` whole, and one option per preset, `read`,
-  `create` and `everything`. Asked by the operator it is refused ("needs no
-  approval: the operator applies, keys and grants it in a terminal"), and a
-  preset on the command line is refused ("no embedded connector declares it, so
-  no preset names its calls"). `--setup infomaniak-calendar --group reviewers`
-  and a card for `--run "source grant infomaniak-calendar read --group
-  reviewers"` are taken. The card is refused once the checkout holds an
-  uncommitted file, a new one included, or is at another commit than the apply
-  was made at, a commit that changes another pack's directory included, and
-  taken again when the file is gone. No card was answered: an answer is typed at
-  a terminal, and the yard then tries the token with `calendars` against
+- the cards SETUP.md names, in a scratch yard on 10 December 2026 (yardr build
+  `f9f0da1241e5`), with the pack applied from a clean checkout. The setup ask
+  this line recorded on 1 December 2026 (build `0bf7e9c50b19`) was removed from
+  yardr in 350c10aa3 (yardr-9626), and the card is now a run ask,
+  `connector setup infomaniak-calendar --crew yardmaster --preset <preset>
+  --account new`. Asked as the yardmaster, once for each of the three presets,
+  `read`, `create` and `everything`, it is taken: the card shows the
+  declaration and `build-edit` whole, says that no account is set and that a
+  secret card gives it after, and says what the preset grants. Asked by the
+  operator it is refused ("needs no approval: run it yourself"). The card is
+  refused once the checkout holds an uncommitted file, a new one included, or
+  is at another commit than the apply was made at, a commit that changes
+  another pack's directory included, and taken again when the pack is applied
+  again in a terminal, its own files unchanged. A secret card for the token,
+  `--secret infomaniak-calendar`, is taken. Once a token stands, `--account
+  new` is refused ("already has an account") and `--account keep` is taken,
+  as tried with the declaration pointed at the pack's stand-in on a loopback
+  port. `yardr source grant` is still
+  refused a `--preset` for a pack applied from a directory ("no embedded
+  connector declares it, so no preset names its calls"). A card for `--run
+  "source grant infomaniak-calendar read --group reviewers"` is taken. No card
+  was answered: an answer is typed at a terminal, and no call was made to
   Infomaniak.
 
 The fixtures in `testdata/answers` are shaped after that client's code and tests,

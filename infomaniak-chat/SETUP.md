@@ -71,10 +71,11 @@ live run to confirm, the outgoing webhook's creation screen first.
    **Do not ask a setup card for this pack.** yardr would take one,
    since git ignores the copy below, and the card applies the
    declaration as committed: it puts the placeholder address back over
-   the team's and pairs the token with the placeholder (README.md
-   says what was tried). So the apply above is the operator's, in a
-   terminal. The token (step 3), the hook (step 6) and each grant
-   (step 8) are asked for on a card each by a crew member. Write the
+   the team's, and a token given after it is paired with the
+   placeholder (README.md says what was tried). So the apply above is
+   the operator's, in a terminal. The token (step 3), the hook (step 6)
+   and each grant (step 8) are asked for on a card each by a crew
+   member. Write the
    team's address into a copy of the declaration, beside the original
    so that the programs it names are found, and add the copy. The
    copy is the operator's, and the pack's `.gitignore` keeps it out of

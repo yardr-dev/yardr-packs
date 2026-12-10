@@ -25,27 +25,31 @@ Commands below call the pack's directory (the `infomaniak-drive` directory of th
    ```
    The plan says one program, `drive-file`, answers the `download` call and builds the body of the `upload` call, and the apply card says it is run with the credential in its environment and is free to make requests of its own. Read it first: it is one short Python file, and it makes requests to the declaration's base alone, which is `https://api.infomaniak.com`. The token goes to no other host, except where a download's redirect points, which the program follows only on that host.
 
-3. **The setup card, and the token.** One card carries the token and the grants. A crew member asks, and the operator answers at a terminal with `yardr bead answer <bead> <ask> <n> --secret`, which picks the option `<n>` and reads the token as it is typed, unseen. The card shows the declaration and `drive-file` whole, as the apply does, and has one option per preset, which step 4 lists. It recommends `read`, the first try's:
+3. **The setup card, and the token.** Two cards, each asked by a crew member. The first sets the pack up and grants a preset: the card shows the declaration and `drive-file` whole, as the apply does, says that no account is set, and says what the preset grants. The preset is in the command, one of the three step 4 lists, and the first try's is `read`. The operator approves it at a terminal with `yardr bead answer <bead> <ask> --approve`:
    ```sh
-   yardr bead ask <bead> - --setup infomaniak-drive --crew yardmaster --recommend 1 <<'ASK'
+   yardr bead ask <bead> - <<'ASK'
    Q: Set up kDrive for the yardmaster?
    C: The yardmaster reads the drive to work beads. It uploads, comments and shares nothing yet.
-   W: the first try only reads; writing can follow
+   R: connector setup infomaniak-drive --crew yardmaster --preset read --account new
    ASK
    ```
-   On approval the yard applies the pack, writes the token into the source's env file, `~/.yardr/sources/infomaniak-drive.env`, and grants the preset picked. The answer on the bead holds the name and never the value. The source names no check call, so the yard stores the token as it is typed, and step 5's first call is the check of it.
+   On approval the yard applies the pack and grants the preset. It sets no token: `--account new` leaves that to the second card, a secret card, which the operator answers at a terminal with `yardr bead answer <bead> <ask> --secret`. That reads the token as it is typed, unseen. The yard's server writes it into the source's env file, `~/.yardr/sources/infomaniak-drive.env`, and the answer on the bead holds the name and never the value. The source names no check call, so the yard stores the token as it is typed, and step 5's first call is the check of it:
+   ```sh
+   yardr bead ask <bead> "The kDrive token" --secret infomaniak-drive --context "The token of SETUP.md step 1, made in the Infomaniak manager with the scope drive."
+   ```
+   Another preset is the first card asked again with another `--preset`, and with `--account keep` in place of `--account new` once the token stands, since yardr refuses `new` for a source that holds a token already.
 
-   The operator asking the card of themselves is refused, since the operator needs no card: they type the token and, in step 4, the grants. `yardr source key` asks for the token and shows nothing as you type. The yard's server writes it into the same file with mode 0600. The value is never an argument or a command's variable, where every process of your user could read it:
+   The operator asking the first card of themselves is refused, since the operator needs no card: they type the token and, in step 4, the grants. `yardr source key` asks for the token and shows nothing as you type. The yard's server writes it into the same file with mode 0600. The value is never an argument or a command's variable, where every process of your user could read it:
    ```sh
    yardr source key infomaniak-drive
    ```
 
-4. **Who may call what.** A pack of kind source asks no grants at import, so what a crew member may call is granted afterwards, on the card of step 3 or by hand. `yardr pack show infomaniak-drive` prints the pack's three suggested presets, the three options of the card:
+4. **Who may call what.** A pack of kind source asks no grants at import, so what a crew member may call is granted afterwards, on the card of step 3 or by hand. `yardr pack show infomaniak-drive` prints the pack's three suggested presets, each of which the card takes as its `--preset`:
    1. `read`: every read call, `files`, `file`, `search`, `comments` and `download`, and any read call the source is later given; it writes nothing.
    2. `make`: every read call, and `upload` and `comment`, which write files and comments; it shares nothing.
    3. `everything`: every read call, and `upload`, `comment` and `share`, which makes share links, public to whoever holds them.
 
-   A pack applied from a directory takes no preset on the command line (yardr answers "no embedded connector declares it, so no preset names its calls"), so by hand each call is granted by name, and the operator types them:
+   `yardr source grant` takes no `--preset` for a pack applied from a directory (yardr answers "no embedded connector declares it, so no preset names its calls"), so by hand each call is granted by name, and the operator types them:
    ```sh
    yardr source grant infomaniak-drive read --crew yardmaster
    ```
@@ -58,7 +62,7 @@ Commands below call the pack's directory (the `infomaniak-drive` directory of th
    ```sh
    yardr source grant infomaniak-drive share --crew yardmaster
    ```
-   Each update is granted by its name, and `read` never covers one. A share link is public to whoever holds it, so grant `share` only where a public link is meant. A grantee who comes later can ask the card of step 3 with `--group reviewers` in place of `--crew yardmaster`, while the checkout stands as step 2 left it: the token that stands is kept with a bare pick. Once it has moved on, one card for the grant:
+   Each update is granted by its name, and `read` never covers one. A share link is public to whoever holds it, so grant `share` only where a public link is meant. A grantee who comes later gets one card for the grant:
    ```sh
    yardr bead ask <bead> "Let the reviewers read kDrive" --run "source grant infomaniak-drive read --group reviewers" --context "The reviewers read the drive to check a bead's files; the card names each call it covers."
    ```

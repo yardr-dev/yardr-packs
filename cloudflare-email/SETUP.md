@@ -62,14 +62,27 @@ alternative.
    as calls of the declared source `cloudflare`. Its pack's setup
    notes (`yardr pack show cloudflare`) are the full telling; the
    short of it: make the API token there, then have a crew member ask
-   for the setup card and approve it:
+   for the setup card and approve it with `yardr bead answer <bead>
+   <ask> --approve`. The preset is in the command, `read`: the writes
+   below go on their own cards, proposed by a crew member who may not
+   make them:
    ```sh
-   yardr bead ask <bead> "Set up Cloudflare for the yardmaster?" --setup cloudflare --crew yardmaster --recommend 1 --why "the writes go on their own cards" --context "The yardmaster reads the account; this pack's Worker upload, secrets and Email Routing rule are each proposed and approved on their own cards."
+   yardr bead ask <bead> - <<'ASK'
+   Q: Set up Cloudflare for the yardmaster?
+   C: The yardmaster reads the account; this pack's Worker upload, secrets and Email Routing rule are each proposed and approved on their own cards.
+   R: connector setup cloudflare --crew yardmaster --preset read --account new
+   ASK
    ```
-   The card shows the declaration whole, the token to type unseen, and
-   one option per preset. Pick `read`: the writes below go on their
-   own cards, proposed by a crew member who may not make them. Then
-   check the source, and pick the account and the zone from the reads:
+   The card shows the declaration whole and what the preset grants, and
+   says that no account is set. Approving it applies the connector and
+   grants the preset; the token is the second card, a secret card,
+   which the operator answers at a terminal with `yardr bead answer
+   <bead> <ask> --secret`. That reads the token as it is typed, unseen:
+   ```sh
+   yardr bead ask <bead> "The Cloudflare API token" --secret cloudflare --context "The token made in Cloudflare, as the setup notes of the cloudflare pack say (yardr pack show cloudflare)."
+   ```
+   Then check the source, and pick the account and the zone from the
+   reads:
    ```sh
    yardr source check cloudflare
    ```

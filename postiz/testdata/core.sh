@@ -70,8 +70,8 @@ else
   # -- SETUP.md says what the key is, where it is made and where calls go
   grep -q 'POSTIZ_API_KEY' SETUP.md && grep -q 'Developers' SETUP.md && grep -q 'api.postiz.com/public/v1' SETUP.md && grep -q '/api/public/v1' SETUP.md \
     && grep -q 'source set postiz host=' SETUP.md && ! grep -q 'postiz.local.yaml' SETUP.md \
-    && grep -q -e '--setup postiz' SETUP.md && ! grep -q -e 'embeds no pack' -e 'no setup card' SETUP.md
-  ok "SETUP.md names the variable, the Developers tab, the cloud base and the self-hosted shape, teaches the host setting, keeps no sed-edited copy, and teaches the setup card without saying it is refused" $?
+    && grep -q 'connector setup postiz' SETUP.md && ! grep -q -e 'embeds no pack' -e 'no setup card' SETUP.md
+  ok "SETUP.md names the variable, the Developers tab, the cloud base and the self-hosted shape, teaches the host setting, keeps no sed-edited copy, and names the setup card yardr refuses for this pack without saying it is refused for lack of an embedded pack" $?
 
   # -- the grants SETUP.md teaches, run as written. They are read out of
   # SETUP.md and not copied here: a copy would pass whatever SETUP teaches,
@@ -106,6 +106,27 @@ else
            and ([.[] | .kinds | has("schedule")] | any) and ([.[] | .kinds | has("upload")] | any)' "$core/grants.json" >/dev/null
     ok "SETUP.md's grants give read as read and draft, schedule and upload as updates, nothing else" $? "$(head -c 300 "$core/grants.json")"
   fi
+
+  # -- the setup card SETUP.md says yardr refuses, asked as written. The command
+  # is read out of SETUP.md and not copied here: a copy would pass whatever
+  # SETUP teaches, and an ask yardr no longer took stayed in the setup steps of
+  # every pack for want of this (yardr-packs-qbnm). Postiz is set up step by
+  # step because its source is called at an address the operator gives, and
+  # SETUP.md teaches the key and the grants in a terminal for that reason: if
+  # yardr took the card, SETUP.md would be teaching the long way for nothing.
+  # The pack is applied from a copy in a repository of its own, so that what
+  # refuses the card is its address and not the state of the worktree.
+  card=$core/card
+  git_card() { env -i HOME="$core/h" PATH="$PATH" git -C "$card" -c user.name=scratch -c user.email=scratch@localhost "$@"; }
+  mkdir -p "$card" && cp -R "$here" "$card/postiz" \
+    && git_card init -q -b main && git_card add -A && git_card commit -q -m pack \
+    && yrun pack apply "$card/postiz" --yes >"$core/out" 2>&1 \
+    && bead=$(yrun bead create "the setup card of SETUP.md" --json | jq -r .id) \
+    && cmd=$(grep -o 'connector setup postiz [^`]*' SETUP.md | head -1) && [ -n "$cmd" ] \
+    && printf 'Q: Set up Postiz for the yardmaster?\nC: The test asks the card SETUP.md says yardr refuses.\nR: %s\n' "$cmd" >"$core/ask" \
+    && ! env -i HOME="$core/h" PATH="$PATH" "$YARDR" --home "$core/y" --actor yardmaster bead ask "$bead" - <"$core/ask" >"$core/out" 2>&1 \
+    && grep -q 'an address the operator gives' "$core/out"
+  ok "the setup card is refused for postiz as SETUP.md says, for the address the operator gives" $? "$(tail -c 300 "$core/out")"
 
   # -- the calls and the check, through the real yardr against the stand-in.
   # The operator's copy is the declaration with its base replaced: the real

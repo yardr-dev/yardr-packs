@@ -30,6 +30,17 @@ else
   echo "test: cloudflare-email.yaml does not list jq under needs, and normalize runs it"
   fail=1
 fi
+# SETUP.md asks the cloudflare connector's setup card as a run ask, the form
+# yardr takes: the ask it taught before was removed from yardr
+# (yardr-packs-qbnm). The card needs a yard and a pack applied from a
+# repository, which would cost more than the line is worth here, so this looks
+# that the step stands. The other packs' tests ask their cards through a yard.
+if grep -q '^ *R: connector setup cloudflare --crew yardmaster --preset read --account new$' SETUP.md; then
+  echo "test: SETUP.md asks the cloudflare setup card as a run ask ok"
+else
+  echo "test: SETUP.md does not ask the cloudflare setup card as a run ask (R: connector setup cloudflare ...)"
+  fail=1
+fi
 if command -v node >/dev/null 2>&1; then
   if [ -d worker/node_modules/postal-mime ]; then
     if (cd worker && node --test 2>&1); then

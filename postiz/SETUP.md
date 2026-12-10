@@ -16,7 +16,7 @@ Commands below call the pack's directory (the `postiz` directory of the yardr-pa
 
 1. **The key.** In Postiz's settings, open the Developers tab. On the cloud it is on the Standard plan and above; a self-hosted Postiz has it on every install. Copy the API key. Keep it where you can paste it in step 3, and nowhere else: not in a file, a command line, a card or a note. The pack's variable for it is `POSTIZ_API_KEY`.
 
-2. **The pack, and the base.** Read what applying it does, then apply it as the operator, in a terminal, from the yardr-packs checkout with nothing uncommitted in it. The setup card of step 3 is refused for a pack applied from a directory with an uncommitted change (a new file counts) or at another commit than the apply was made at, and any commit of the repository moves that, so ask for the card before the checkout moves on:
+2. **The pack, and the base.** Read what applying it does, then apply it as the operator, in a terminal, from the yardr-packs checkout with nothing uncommitted in it:
    ```sh
    yardr pack check <pack dir>
    ```
@@ -25,7 +25,7 @@ Commands below call the pack's directory (the `postiz` directory of the yardr-pa
    ```
    The plan says one program, `build-post`, builds the bodies of the `draft` and `schedule` calls, and the apply card says it is run with the credential in its environment and is free to make requests of its own. Read it first: it is one short Python file, and it makes no request and reads no variable. The source's address is `https://api.postiz.com/public/v1`, and the key goes to no other host.
 
-   A yard on a self-hosted Postiz does not call the cloud: the calls go to `https://<the Postiz domain>/api/public/v1`, with `/api`. The card of step 3 has a host line for it, and the operator gives the host with the answer, `--host postiz.example.com` beside the option and `--secret`, so that the key is given for that host. By hand, give the host:
+   A yard on a self-hosted Postiz does not call the cloud: the calls go to `https://<the Postiz domain>/api/public/v1`, with `/api`. The operator gives the host, in a terminal, so that the key is given for that host:
    ```sh
    yardr source set postiz host=postiz.example.com
    ```
@@ -35,27 +35,21 @@ Commands below call the pack's directory (the `postiz` directory of the yardr-pa
    ```
    Applying the pack again keeps the host, and the shows line says so; `yardr source set postiz host=` puts the cloud address back.
 
-3. **The setup card, and the key.** One card carries the key and the grants. A crew member asks, and the operator answers at a terminal with `yardr bead answer <bead> <ask> <n> --secret`, which picks the option `<n>` and reads the key as it is typed, unseen. The card shows the declaration and `build-post` whole, as the apply does, has the host line of step 2 above the key, and has one option per preset, which step 4 lists. It recommends `read`, the first try's:
-   ```sh
-   yardr bead ask <bead> - --setup postiz --crew yardmaster --recommend 1 <<'ASK'
-   Q: Set up Postiz for the yardmaster?
-   C: The yardmaster reads the workspace's channels and what is scheduled. It drafts and schedules nothing yet.
-   W: the first try only reads; drafts can follow
-   ASK
-   ```
-   On approval the yard applies the pack, writes the key into the source's env file, `~/.yardr/sources/postiz.env`, and grants the preset picked. The answer on the bead holds the name and never the value. The yard tries the key with the source's check call, `channels`, before it stores it: a key Postiz refuses stores nothing and leaves the card open (`yardr docs chat`, "Setting up a pack's sources").
-
-   The operator asking the card of themselves is refused, since the operator needs no card: they type the key and, in step 4, the grants. `yardr source key` asks for the key and shows nothing as you type. The yard's server writes it into the same file with mode 0600. The value is never an argument or a command's variable, where every process of your user could read it:
+3. **The key.** Where a pack's source is called at an address the operator gives, yardr refuses its setup card and says to set it up step by step (`connector setup postiz --crew yardmaster --preset read --account new` answers "its source postiz is called at an address the operator gives (a host or a site)"). Postiz's host is one, whether the key is for the cloud or for a self-hosted Postiz. So the apply of step 2, the host, the key and the grants of step 4 are the operator's, in a terminal. `yardr source key` asks for the key and shows nothing as you type. The yard's server writes it into the source's env file, `~/.yardr/sources/postiz.env`, with mode 0600. The value is never an argument or a command's variable, where every process of your user could read it:
    ```sh
    yardr source key postiz
    ```
+   A crew member who needs the key given asks for it on a secret card, and the operator answers it at a terminal with `yardr bead answer <bead> <ask> --secret`, which reads the value the same way. The answer on the bead holds the name and never the value, and step 5's check tries the key:
+   ```sh
+   yardr bead ask <bead> "Give the Postiz API key" --secret postiz --context "The key of SETUP.md step 1, from Postiz's settings, the Developers tab."
+   ```
 
-4. **Who may call what.** A pack of kind source asks no grants at import, so what a crew member may call is granted afterwards, on the card of step 3 or by hand. `yardr pack show postiz` prints the pack's three suggested presets, the three options of the card:
+4. **Who may call what.** A pack of kind source asks no grants at import, so what a crew member may call is granted afterwards, by hand. `yardr pack show postiz` prints the pack's three suggested presets:
    1. `read`: every read call, `channels`, `posts` and `slot`, and any read call the source is later given; it writes nothing.
    2. `drafts`: every read call, and `draft` and `upload`, which write drafts the person schedules from Postiz's pages.
    3. `schedule`: every read call, and `schedule` and `upload`, which queue posts that go out on their own. It stands apart from `draft`: a crew member that schedules and drafts is given both.
 
-   A pack applied from a directory takes no preset on the command line (yardr answers "no embedded connector declares it, so no preset names its calls"), so by hand each call is granted by name, and the operator types them:
+   `yardr source grant` takes no `--preset` for a pack applied from a directory (yardr answers "no embedded connector declares it, so no preset names its calls"), so by hand each call is granted by name, and the operator types them:
    ```sh
    yardr source grant postiz read --crew yardmaster
    ```
@@ -68,7 +62,7 @@ Commands below call the pack's directory (the `postiz` directory of the yardr-pa
    ```sh
    yardr source grant postiz schedule --crew yardmaster
    ```
-   `draft`, `schedule` and `upload` are updates, and no word grants every update, so each is granted by its name, and `read` never covers one. A grantee who comes later can ask the card of step 3 with `--group reviewers` in place of `--crew yardmaster`, while the checkout stands as step 2 left it: the key that stands is kept with a bare pick. Once it has moved on, one card for the grant:
+   `draft`, `schedule` and `upload` are updates, and no word grants every update, so each is granted by its name, and `read` never covers one. A grantee who comes later gets one card for the grant:
    ```sh
    yardr bead ask <bead> "Let the reviewers read Postiz" --run "source grant postiz read --group reviewers" --context "The reviewers read scheduled posts to check a bead's announcements; the card names each call it covers."
    ```

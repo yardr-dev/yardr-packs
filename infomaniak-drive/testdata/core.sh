@@ -58,7 +58,7 @@ else
 
   # -- SETUP.md says what the token is and where it is made
   grep -q 'INFOMANIAK_DRIVE_TOKEN' SETUP.md && grep -q 'scope `drive`' SETUP.md && grep -q 'manager.infomaniak.com/v3/ng/accounts/token/list' SETUP.md \
-    && grep -q -e '--setup infomaniak-drive' SETUP.md && ! grep -q -e 'embeds no pack' -e 'no setup card' SETUP.md
+    && grep -q 'connector setup infomaniak-drive' SETUP.md && ! grep -q -e 'embeds no pack' -e 'no setup card' SETUP.md
   ok "SETUP.md names the variable, the scope drive and the manager's token list, teaches the setup card, and does not say it is refused" $?
 
   # -- the grants SETUP.md teaches, run as written. They are read out of
@@ -93,6 +93,25 @@ else
            and ([.[] | .kinds | has("comment")] | any) and ([.[] | .kinds | has("share")] | any)' "$core/grants.json" >/dev/null
     ok "SETUP.md's grants give read as read and upload, comment and share as updates, nothing else" $? "$(head -c 300 "$core/grants.json")"
   fi
+
+  # -- the setup card SETUP.md teaches, asked as written. The ask is read out of
+  # SETUP.md and not copied here: a copy would pass whatever SETUP teaches, and
+  # an ask yardr no longer took stayed in the setup steps of every pack for want
+  # of this (yardr-packs-qbnm). A card is held to a commit of the directory the
+  # pack was applied from, so the pack is applied again from a copy in a
+  # repository of its own, which nothing in the worktree can move. The
+  # yardmaster asks it: the operator is refused a card it needs none of.
+  card=$core/card
+  git_card() { env -i HOME="$core/h" PATH="$PATH" git -C "$card" -c user.name=scratch -c user.email=scratch@localhost "$@"; }
+  mkdir -p "$card" && cp -R "$here" "$card/infomaniak-drive" \
+    && git_card init -q -b main && git_card add -A && git_card commit -q -m pack \
+    && yrun pack apply "$card/infomaniak-drive" --yes >"$core/out" 2>&1 \
+    && bead=$(yrun bead create "the setup card of SETUP.md" --json | jq -r .id) \
+    && awk '/^ *yardr bead ask <bead> - <<.ASK.$/ { on = 1; next } /^ *ASK$/ { on = 0 } on { sub(/^ +/, ""); print }' SETUP.md >"$core/ask" \
+    && [ -s "$core/ask" ] \
+    && env -i HOME="$core/h" PATH="$PATH" "$YARDR" --home "$core/y" --actor yardmaster bead ask "$bead" - <"$core/ask" >"$core/out" 2>&1 \
+    && grep -q 'to approve, yardr connector setup infomaniak-drive ' "$core/out"
+  ok "the setup card SETUP.md teaches is taken when the yardmaster asks it as written" $? "$(tail -c 300 "$core/out")"
 
   # -- the calls and the check, through the real yardr against the stand-in.
   # The operator's copy is the declaration with its base replaced: the real

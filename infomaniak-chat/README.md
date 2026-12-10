@@ -159,23 +159,26 @@ reading it back; and `normalize`'s envelopes byte for byte. The
 tokens are made up in the test and thrown away. No network leaves
 the machine but loopback, and the test needs no secret.
 
-The setup card, in a scratch yard on 1 December 2026 (yardr build
-`0bf7e9c50b19`), asked as the yardmaster with the pack applied from a
-clean checkout: `--setup infomaniak-chat --crew yardmaster` is taken,
-and carries the declaration as committed, with `https://example.kchat.infomaniak.com`
-as its address and `whoami` as its check call, the token
-`INFOMANIAK_CHAT_TOKEN` to type unseen, and one option per preset,
-`read` and `post`. It makes no hook. With SETUP.md step 2's copy of
-the declaration added, the same ask is refused for the uncommitted file;
-with the copy ignored by git, as the pack's `.gitignore` has it, it is
-taken, and shows the team's address going back to the placeholder.
-Asked by the operator it is refused ("needs no approval: the operator
-applies, keys and grants it in a terminal"), and a preset on the
-command line is refused ("no embedded connector declares it, so no
-preset names its calls"). No card was answered: an answer is typed at
-a terminal. So SETUP.md keeps the terminal apply, says not to ask a
-card for this pack, and has a card for each token, the hook and each
-grant.
+The setup card, in a scratch yard on 10 December 2026 (yardr build
+`f9f0da1241e5`), asked as the yardmaster with the pack applied from a
+clean checkout. The setup ask this paragraph recorded on 1 December 2026
+(build `0bf7e9c50b19`) was removed from yardr in 350c10aa3 (yardr-9626),
+and the card is now a run ask, `connector setup infomaniak-chat --crew
+yardmaster --preset <preset> --account new`. Asked once for each of the
+two presets, `read` and `post`, it is taken, and carries the declaration
+as committed, with `https://example.kchat.infomaniak.com` as its address
+and `whoami` as its check call, says that no account is set and that a
+secret card gives it after, and says what the preset grants. It makes no
+hook. yardr does not send it to a terminal as a source called at an
+address the operator gives, since the declaration's address is a literal
+placeholder and no `base_template`. With SETUP.md step 2's copy of the
+declaration added and ignored by git, as the pack's `.gitignore` has it,
+it is taken again, and says that its calls go to the placeholder and that
+it replaces the source the yard holds, which is the team's. Asked by the
+operator it is refused ("needs no approval: run it yourself"). No card
+was answered: an answer is typed at a terminal. So SETUP.md keeps the
+terminal apply, says not to ask a card for this pack, and has a card for
+each token, the hook and each grant.
 
 **Not tried against the live service,** and what the first live run
 (SETUP.md) must confirm:

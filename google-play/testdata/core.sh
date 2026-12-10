@@ -138,7 +138,7 @@ else
   # -- SETUP.md says what to enable, whose rights, which login, and what to try
   grep -q 'Google Play Android Developer API' SETUP.md && grep -q 'play.google.com/console' SETUP.md && grep -q 'Users and permissions' SETUP.md \
     && grep -q 'https://www.googleapis.com/auth/androidpublisher' SETUP.md && grep -q -e '--scopes' SETUP.md && grep -q 'gws auth export --unmasked' SETUP.md \
-    && grep -q -e '--setup google-play' SETUP.md && grep -q 'yardr pack apply <pack dir>' SETUP.md \
+    && grep -q 'connector setup google-play' SETUP.md && grep -q 'yardr pack apply <pack dir>' SETUP.md \
     && grep -q 'yardr call google-play open app=<package>' SETUP.md && grep -q 'yardr call google-play tracks app=<package> edit=<edit>' SETUP.md && grep -q 'yardr call google-play abandon app=<package> edit=<edit>' SETUP.md
   ok "SETUP.md names the API to enable, the Play Console permission, the login with the androidpublisher scope and --scopes, the export, the setup card, the apply, and the first try: open, tracks, abandon" $?
   # What a commit of a draft does about review is not known (README.md), so SETUP.md
@@ -225,6 +225,25 @@ else
            and ([.[] | .kinds | has("upload")] | any) and ([.[] | .kinds | has("release")] | any) and ([.[] | .kinds | has("rollout")] | any) and ([.[] | .kinds | has("commit")] | any)' "$core/grants.json" >/dev/null
     ok "SETUP.md's grants give read as read and open, abandon, upload, release, rollout and commit as updates, nothing else, so no production-* call" $? "$(head -c 300 "$core/grants.json")"
   fi
+
+  # -- the setup card SETUP.md teaches, asked as written. The ask is read out of
+  # SETUP.md and not copied here: a copy would pass whatever SETUP teaches, and
+  # an ask yardr no longer took stayed in the setup steps of every pack for want
+  # of this (yardr-packs-qbnm). A card is held to a commit of the directory the
+  # pack was applied from, so the pack is applied again from a copy in a
+  # repository of its own, which nothing in the worktree can move. The
+  # yardmaster asks it: the operator is refused a card it needs none of.
+  card=$core/card
+  git_card() { env -i HOME="$core/h" PATH="$PATH" git -C "$card" -c user.name=scratch -c user.email=scratch@localhost "$@"; }
+  mkdir -p "$card" && cp -R "$here" "$card/google-play" \
+    && git_card init -q -b main && git_card add -A && git_card commit -q -m pack \
+    && yrun pack apply "$card/google-play" --yes >"$core/out" 2>&1 \
+    && bead=$(yrun bead create "the setup card of SETUP.md" --json | jq -r .id) \
+    && awk '/^ *yardr bead ask <bead> - <<.ASK.$/ { on = 1; next } /^ *ASK$/ { on = 0 } on { sub(/^ +/, ""); print }' SETUP.md >"$core/ask" \
+    && [ -s "$core/ask" ] \
+    && env -i HOME="$core/h" PATH="$PATH" "$YARDR" --home "$core/y" --actor yardmaster bead ask "$bead" - <"$core/ask" >"$core/out" 2>&1 \
+    && grep -q 'to approve, yardr connector setup google-play ' "$core/out"
+  ok "the setup card SETUP.md teaches is taken when the yardmaster asks it as written" $? "$(tail -c 300 "$core/out")"
 
   # -- the calls, through the real yardr against the stand-in. The operator's
   # copy is the declaration with its base replaced: the real one is https and
