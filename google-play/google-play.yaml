@@ -121,11 +121,11 @@
 # Google advises a 2-minute timeout, and a call that sends a file has five minutes
 # here (yardr docs pack-api, API 10).
 #
-# Not tried: no request was made to Google, because no Play Console is wired to
-# the yard yet. Every call was run through the real yardr against a stand-in that
-# answers the shapes above (README.md, "What was checked"). The calls that roll
-# out are as untried as the rest, and their hand tries stand in SETUP.md, step 7.
-# Where this file and Google differ, Google is right.
+# Tried: the draft flow (open, tracks, track, abandon, upload, release, commit) was
+# run once against a live Play Console on 1 December 2026, on the internal testing
+# track (README.md, "What was checked"). The calls that roll out have not been run
+# against Google: their hand tries are in SETUP.md, step 7. Where this file and
+# Google differ, Google is right.
 #
 # There is no check call. A check is a read call that takes no parameter, and every
 # call of Play needs an app and an edit. Opening an edit to see that the source
