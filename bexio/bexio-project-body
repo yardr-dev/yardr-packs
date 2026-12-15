@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""bexio-project-body create|edit: body for POST /2.0/pr_project, which creates
+a project, and POST /2.0/pr_project/{id}, which edits one.
+
+Reads {"params": {...}} on stdin: name, contact_id, user_id, state_id and
+type_id, which bexio's reference marks required on the edit as on the create;
+optionally contact_sub_id, document_nr, start_date and end_date (YYYY-MM-DD),
+comment, invoice_type_id, invoice_amount, budget_type_id, budget_amount. An
+edit's id is in the path and not in the body.
+"""
+import datetime, json, re, sys
+
+
+def fail(msg):
+    print(msg, file=sys.stderr)
+    sys.exit(1)
+
+
+def number(k, v):
+    if not re.fullmatch(r"[0-9]{1,9}", str(v)):
+        fail(k + " must be a number")
+    return int(v)
+
+
+def filled(k, v):
+    v = str(v).strip()
+    if not v:
+        fail(k + " must not be empty")
+    return v
+
+
+def text(k, v):
+    return str(v)
+
+
+def kind(k, v):
+    if not re.fullmatch(r"[1-4]", str(v)):
+        fail(k + " must be 1, 2, 3 or 4")
+    return int(v)
+
+
+def amount(k, v):
+    if not re.fullmatch(r"[0-9]{1,9}(\.[0-9]{1,2})?", str(v)):
+        fail(k + " must be an amount, such as 230.00")
+    return str(v)
+
+
+def day(k, v):
+    try:
+        if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", str(v)):
+            raise ValueError
+        datetime.date.fromisoformat(str(v))
+    except ValueError:
+        fail(k + " must be YYYY-MM-DD")
+    return str(v) + " 00:00:00"  # the form bexio was seen to take
+
+
+# parameter: (bexio's field, how its value is read)
+FIELDS = {
+    "name": ("name", filled),
+    "contact_id": ("contact_id", number),
+    "user_id": ("user_id", number),
+    "state_id": ("pr_state_id", number),
+    "type_id": ("pr_project_type_id", number),
+    "contact_sub_id": ("contact_sub_id", number),
+    "document_nr": ("document_nr", filled),
+    "start_date": ("start_date", day),
+    "end_date": ("end_date", day),
+    "comment": ("comment", text),
+    "invoice_type_id": ("pr_invoice_type_id", kind),
+    "invoice_amount": ("pr_invoice_type_amount", amount),
+    "budget_type_id": ("pr_budget_type_id", kind),
+    "budget_amount": ("pr_budget_type_amount", amount),
+}
+REQUIRED = ("name", "contact_id", "user_id", "state_id", "type_id")
+
+mode = sys.argv[1] if len(sys.argv) == 2 else ""
+if mode not in ("create", "edit"):
+    fail("usage: bexio-project-body create|edit")
+doc = json.load(sys.stdin)
+p = doc.get("params", doc)
+known = set(FIELDS) | ({"id"} if mode == "edit" else set())
+unknown = sorted(set(p) - known)
+if unknown:
+    fail(", ".join(unknown) + ": not taken by project " + mode)
+for k in REQUIRED:
+    if p.get(k) is None:
+        fail(k + " is required")
+
+body = {}
+for k, (field, read) in FIELDS.items():
+    if p.get(k) is not None:
+        body[field] = read(k, p[k])
+# bexio takes an amount only beside a type that has one.
+if "pr_invoice_type_amount" in body and body.get("pr_invoice_type_id") not in (3, 4):
+    fail("invoice_amount needs invoice_type_id 3 (hourly rate for the project) or 4 (fixed price)")
+if "pr_budget_type_amount" in body and body.get("pr_budget_type_id") not in (1, 2):
+    fail("budget_amount needs budget_type_id 1 (total costs) or 2 (total hours)")
+json.dump(body, sys.stdout, ensure_ascii=False)

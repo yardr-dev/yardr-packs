@@ -1,0 +1,88 @@
+{
+  "bexio-time": {
+    "name": "bexio-time",
+    "base": "https://api.bexio.com",
+    "check": "me",
+    "credential": {
+      "env": "BEXIO_TOKEN",
+      "header": "Authorization: Bearer {credential}",
+      "mint": [{ "name": "BEXIO_ACCOUNT", "secret": false }],
+      "mint_command": ["bexio-mint"]
+    },
+    "calls": {
+      "me": { "kind": "read", "method": "GET", "path": "/3.0/users/me", "build": null },
+      "timesheets": { "kind": "read", "method": "GET", "path": "/2.0/timesheet", "build": null },
+      "timesheets_search": { "kind": "read", "method": "POST", "path": "/2.0/timesheet/search", "build": ["bexio-timesheet-search-body"] },
+      "timesheet": { "kind": "read", "method": "GET", "path": "/2.0/timesheet/{id}", "build": null },
+      "timesheet_statuses": { "kind": "read", "method": "GET", "path": "/2.0/timesheet_status", "build": null },
+      "client_services": { "kind": "read", "method": "GET", "path": "/2.0/client_service", "build": null },
+      "users": { "kind": "read", "method": "GET", "path": "/3.0/users", "build": null },
+      "projects": { "kind": "read", "method": "GET", "path": "/2.0/pr_project", "build": null }
+    }
+  },
+  "bexio-time-write": {
+    "name": "bexio-time-write",
+    "base": "https://api.bexio.com",
+    "check": "me",
+    "credential": {
+      "env": "BEXIO_TOKEN",
+      "header": "Authorization: Bearer {credential}",
+      "mint": [{ "name": "BEXIO_ACCOUNT", "secret": false }],
+      "mint_command": ["bexio-mint"]
+    },
+    "calls": {
+      "me": { "kind": "read", "method": "GET", "path": "/3.0/users/me", "build": null },
+      "timesheet_create": { "kind": "update", "method": "POST", "path": "/2.0/timesheet", "build": ["bexio-timesheet-create-body"] },
+      "timesheet_delete": { "kind": "update", "method": "DELETE", "path": "/2.0/timesheet/{id}", "build": ["bexio-timesheet-delete-guard"] }
+    }
+  },
+  "bexio-projects": {
+    "name": "bexio-projects",
+    "base": "https://api.bexio.com",
+    "check": "me",
+    "credential": {
+      "env": "BEXIO_TOKEN",
+      "header": "Authorization: Bearer {credential}",
+      "mint": [{ "name": "BEXIO_ACCOUNT", "secret": false }],
+      "mint_command": ["bexio-mint"]
+    },
+    "calls": {
+      "me": { "kind": "read", "method": "GET", "path": "/3.0/users/me", "build": null },
+      "projects": { "kind": "read", "method": "GET", "path": "/2.0/pr_project", "build": null },
+      "project": { "kind": "read", "method": "GET", "path": "/2.0/pr_project/{id}", "build": null },
+      "project_states": { "kind": "read", "method": "GET", "path": "/2.0/pr_project_state", "build": null },
+      "project_types": { "kind": "read", "method": "GET", "path": "/2.0/pr_project_type", "build": null },
+      "packages": { "kind": "read", "method": "GET", "path": "/3.0/projects/{project_id}/packages", "build": null },
+      "package": { "kind": "read", "method": "GET", "path": "/3.0/projects/{project_id}/packages/{package_id}", "build": null },
+      "milestones": { "kind": "read", "method": "GET", "path": "/3.0/projects/{project_id}/milestones", "build": null },
+      "milestone": { "kind": "read", "method": "GET", "path": "/3.0/projects/{project_id}/milestones/{milestone_id}", "build": null },
+      "tasks": { "kind": "read", "method": "GET", "path": "/2.0/task", "build": null },
+      "task": { "kind": "read", "method": "GET", "path": "/2.0/task/{id}", "build": null },
+      "task_statuses": { "kind": "read", "method": "GET", "path": "/2.0/todo_status", "build": null },
+      "task_priorities": { "kind": "read", "method": "GET", "path": "/2.0/todo_priority", "build": null },
+      "tasks_search": { "kind": "read", "method": "POST", "path": "/2.0/task/search", "build": ["bexio-task-search-body"] }
+    }
+  },
+  "bexio-projects-write": {
+    "name": "bexio-projects-write",
+    "base": "https://api.bexio.com",
+    "check": "me",
+    "credential": {
+      "env": "BEXIO_TOKEN",
+      "header": "Authorization: Bearer {credential}",
+      "mint": [{ "name": "BEXIO_ACCOUNT", "secret": false }],
+      "mint_command": ["bexio-mint"]
+    },
+    "calls": {
+      "me": { "kind": "read", "method": "GET", "path": "/3.0/users/me", "build": null },
+      "project_create": { "kind": "update", "method": "POST", "path": "/2.0/pr_project", "build": ["bexio-project-body", "create"] },
+      "project_edit": { "kind": "update", "method": "POST", "path": "/2.0/pr_project/{id}", "build": ["bexio-project-body", "edit"] },
+      "package_create": { "kind": "update", "method": "POST", "path": "/3.0/projects/{project_id}/packages", "build": ["bexio-package-body", "create"] },
+      "package_edit": { "kind": "update", "method": "PATCH", "path": "/3.0/projects/{project_id}/packages/{package_id}", "build": ["bexio-package-body", "edit"] },
+      "milestone_create": { "kind": "update", "method": "POST", "path": "/3.0/projects/{project_id}/milestones", "build": ["bexio-milestone-body", "create"] },
+      "milestone_edit": { "kind": "update", "method": "PATCH", "path": "/3.0/projects/{project_id}/milestones/{milestone_id}", "build": ["bexio-milestone-body", "edit"] },
+      "task_create": { "kind": "update", "method": "POST", "path": "/2.0/task", "build": ["bexio-task-body", "create"] },
+      "task_edit": { "kind": "update", "method": "POST", "path": "/2.0/task/{id}", "build": ["bexio-task-body", "edit"] }
+    }
+  }
+}

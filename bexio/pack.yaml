@@ -1,0 +1,50 @@
+# bexio time entries and projects as a pack of kind source: the integration,
+# imported into the yard and into no depot. Four declared sources over one
+# bexio account: bexio-time reads its time entries, their statuses, work
+# types, users and projects, and bexio-time-write creates an entry as a fixed
+# duration and deletes one; bexio-projects reads its projects, their work
+# packages and milestones, and its tasks, and bexio-projects-write creates and
+# edits them. They are four so that reading can be granted without writing,
+# and time apart from project work.
+#
+#   yardr connector apply <pack dir>
+#
+# All mint their token by bexio-mint, the mint command the pack brings
+# beside the declarations, from the login bexio-login made for the account
+# that BEXIO_ACCOUNT names. A pack of kind source asks no grants at import,
+# so what a crew member may call is granted afterwards, by the setup notes.
+name: bexio
+api: 7
+kind: source
+setup: SETUP.md
+
+sources:
+  bexio-time:
+    declaration: bexio-time.yaml
+  bexio-time-write:
+    declaration: bexio-time-write.yaml
+  bexio-projects:
+    declaration: bexio-projects.yaml
+  bexio-projects-write:
+    declaration: bexio-projects-write.yaml
+
+# Suggested grants: named sets of the sources' calls, printed numbered by
+# connector show. Suggesting grants nothing: the operator grants them, and
+# terminal connector apply ignores them.
+presets:
+  read:
+    about: List, search and read the account's time entries, statuses, work types, users and projects; change nothing in bexio
+    grants:
+      bexio-time: [read]
+  write:
+    about: Create a time entry as a fixed duration on one date, and delete one of the logged-in user's own that is not yet billed
+    grants:
+      bexio-time-write: [timesheet_create, timesheet_delete]
+  projects-read:
+    about: List and read the account's projects, their work packages and milestones, and its tasks; change nothing in bexio
+    grants:
+      bexio-projects: [read]
+  projects-write:
+    about: Create and edit projects, work packages, milestones and tasks; delete nothing
+    grants:
+      bexio-projects-write: [project_create, project_edit, package_create, package_edit, milestone_create, milestone_edit, task_create, task_edit]

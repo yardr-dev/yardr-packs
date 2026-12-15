@@ -1,0 +1,219 @@
+# bexio projects as a declared source, read-only: the account's projects with
+# their states and types, the work packages and milestones of a project, and
+# the tasks with their statuses and priorities. Nothing is written. Writing is
+# the source bexio-projects-write, a declaration of its own, so that reading
+# can be granted without it; time entries are bexio-time and bexio-time-write.
+#
+# Written from bexio's API reference (docs.bexio.com), read on 10 December
+# 2026; that a package's milestone is milestone_id is from a live answer:
+#   GET  /2.0/pr_project, /{id}     the projects, and one (project_show).
+#   GET  /2.0/pr_project_state      their states (marked general).
+#   GET  /2.0/pr_project_type       their types (marked general).
+#   GET  /3.0/projects/{project_id}/packages, /{package_id}
+#                                   a project's work packages, and one
+#                                   (project_show).
+#   GET  /3.0/projects/{project_id}/milestones, /{milestone_id}
+#                                   its milestones, and one (project_show).
+#   GET  /2.0/task, /{id}           the tasks, and one (task_show).
+#   POST /2.0/task/search           the tasks narrowed by search fields; the
+#                                   reference names subject, updated_at,
+#                                   user_id, contact_id, todo_status_id,
+#                                   module_id and entry_id, and no project
+#                                   (task_show).
+#   GET  /2.0/todo_status           the task statuses (task_show).
+#   GET  /2.0/todo_priority         the task priorities (task_show).
+#   GET  /3.0/users/me              the token's user, the check (marked
+#                                   general: any login reads it).
+#
+# The credential is a token minted per call by bexio-mint from the login
+# that bexio-login made for the account BEXIO_ACCOUNT names.
+name: bexio-projects
+about: bexio projects of one account with their work packages and milestones, and the account's tasks, listed and read; nothing changed.
+
+base: https://api.bexio.com
+credential:
+  env: BEXIO_TOKEN
+  header: "Authorization: Bearer {credential}"
+  mint:
+    - name: BEXIO_ACCOUNT
+      secret: false
+  mint_command: [bexio-mint]
+
+check: me
+calls:
+  me:
+    kind: read
+    about: The bexio user the token belongs to (GET /3.0/users/me).
+    request:
+      method: GET
+      path: /3.0/users/me
+    answer: { max: 65536 }
+  projects:
+    kind: read
+    about: >-
+      List the account's projects (GET /2.0/pr_project), each with its
+      name, contact_id, user_id, pr_state_id (see project_states),
+      pr_project_type_id (see project_types), dates and budget. limit
+      is at most 2000 (bexio's default 500), offset skips that many,
+      order_by id or name, _desc for the reverse.
+    params:
+      limit: { type: string, pattern: "^([1-9][0-9]{0,2}|1[0-9]{3}|2000)$", optional: true }
+      offset: { type: string, pattern: "^[0-9]{1,7}$", optional: true }
+      order_by: { type: enum, values: [id, id_desc, name, name_desc], optional: true }
+    request:
+      method: GET
+      path: /2.0/pr_project
+      query: { limit: "{limit}", offset: "{offset}", order_by: "{order_by}" }
+    answer: { max: 1048576 }
+  project:
+    kind: read
+    about: >-
+      One project by its id (GET /2.0/pr_project/{id}).
+    params:
+      id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+    request:
+      method: GET
+      path: /2.0/pr_project/{id}
+    answer: { max: 65536 }
+  project_states:
+    kind: read
+    about: >-
+      The project states, id and name (GET /2.0/pr_project_state), to
+      tell a project's pr_state_id.
+    request:
+      method: GET
+      path: /2.0/pr_project_state
+    answer: { max: 65536 }
+  project_types:
+    kind: read
+    about: >-
+      The project types, id and name (GET /2.0/pr_project_type), to
+      tell a project's pr_project_type_id.
+    request:
+      method: GET
+      path: /2.0/pr_project_type
+    answer: { max: 65536 }
+  packages:
+    kind: read
+    about: >-
+      List the work packages of one project (GET
+      /3.0/projects/{project_id}/packages), each with its name,
+      estimated and spent hours, comment and milestone_id. limit is
+      at most 2000, offset skips that many.
+    params:
+      project_id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+      limit: { type: string, pattern: "^([1-9][0-9]{0,2}|1[0-9]{3}|2000)$", optional: true }
+      offset: { type: string, pattern: "^[0-9]{1,7}$", optional: true }
+    request:
+      method: GET
+      path: /3.0/projects/{project_id}/packages
+      query: { limit: "{limit}", offset: "{offset}" }
+    answer: { max: 1048576 }
+  package:
+    kind: read
+    about: >-
+      One work package of a project (GET
+      /3.0/projects/{project_id}/packages/{package_id}).
+    params:
+      project_id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+      package_id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+    request:
+      method: GET
+      path: /3.0/projects/{project_id}/packages/{package_id}
+    answer: { max: 65536 }
+  milestones:
+    kind: read
+    about: >-
+      List the milestones of one project (GET
+      /3.0/projects/{project_id}/milestones), each with its name,
+      end_date, comment and parent_milestone_id. limit is at most
+      2000, offset skips that many.
+    params:
+      project_id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+      limit: { type: string, pattern: "^([1-9][0-9]{0,2}|1[0-9]{3}|2000)$", optional: true }
+      offset: { type: string, pattern: "^[0-9]{1,7}$", optional: true }
+    request:
+      method: GET
+      path: /3.0/projects/{project_id}/milestones
+      query: { limit: "{limit}", offset: "{offset}" }
+    answer: { max: 1048576 }
+  milestone:
+    kind: read
+    about: >-
+      One milestone of a project (GET
+      /3.0/projects/{project_id}/milestones/{milestone_id}).
+    params:
+      project_id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+      milestone_id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+    request:
+      method: GET
+      path: /3.0/projects/{project_id}/milestones/{milestone_id}
+    answer: { max: 65536 }
+  tasks:
+    kind: read
+    about: >-
+      List the account's tasks (GET /2.0/task), each with its subject,
+      user_id, finish_date, info, project_id, todo_status_id (see
+      task_statuses) and todo_priority_id (see task_priorities). limit
+      is at most 2000 (bexio's default 500), offset skips that many,
+      order_by id or finish_date, _desc for the reverse.
+    params:
+      limit: { type: string, pattern: "^([1-9][0-9]{0,2}|1[0-9]{3}|2000)$", optional: true }
+      offset: { type: string, pattern: "^[0-9]{1,7}$", optional: true }
+      order_by: { type: enum, values: [id, id_desc, finish_date, finish_date_desc], optional: true }
+    request:
+      method: GET
+      path: /2.0/task
+      query: { limit: "{limit}", offset: "{offset}", order_by: "{order_by}" }
+    answer: { max: 1048576 }
+  tasks_search:
+    kind: read
+    about: >-
+      List the tasks of one user, contact or status, or with a text in
+      their subject (POST /2.0/task/search): user_id, contact_id and
+      status_id (see task_statuses) match exactly, subject in part. At
+      least one; given together they all must match. bexio searches no
+      project: page through tasks and read each one's project_id.
+      limit, offset and order_by as in tasks.
+    params:
+      user_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+      contact_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+      status_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+      subject: { type: string, max: 255, optional: true }
+      limit: { type: string, pattern: "^([1-9][0-9]{0,2}|1[0-9]{3}|2000)$", optional: true }
+      offset: { type: string, pattern: "^[0-9]{1,7}$", optional: true }
+      order_by: { type: enum, values: [id, id_desc, finish_date, finish_date_desc], optional: true }
+    request:
+      method: POST
+      path: /2.0/task/search
+      query: { limit: "{limit}", offset: "{offset}", order_by: "{order_by}" }
+    build: [bexio-task-search-body]
+    answer: { max: 1048576 }
+  task:
+    kind: read
+    about: >-
+      One task by its id (GET /2.0/task/{id}).
+    params:
+      id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+    request:
+      method: GET
+      path: /2.0/task/{id}
+    answer: { max: 65536 }
+  task_statuses:
+    kind: read
+    about: >-
+      The task statuses, id and name (GET /2.0/todo_status), to tell a
+      task's todo_status_id.
+    request:
+      method: GET
+      path: /2.0/todo_status
+    answer: { max: 65536 }
+  task_priorities:
+    kind: read
+    about: >-
+      The task priorities, id and name (GET /2.0/todo_priority), to
+      tell a task's todo_priority_id.
+    request:
+      method: GET
+      path: /2.0/todo_priority
+    answer: { max: 65536 }

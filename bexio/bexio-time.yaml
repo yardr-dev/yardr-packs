@@ -1,0 +1,154 @@
+# bexio time entries as a declared source, read-only: the account's time
+# entries (timesheets) listed, searched and read, and what an entry names
+# looked up: its status, its work type (client service), its user and its
+# project. Nothing is written. Writing is the source bexio-time-write, a
+# declaration of its own, so that reading can be granted without it.
+#
+# Written from bexio's API reference (docs.bexio.com), read on 10 December
+# 2026, and not tried against an account here:
+#   GET  /2.0/timesheet             lists entries; limit (default 500, at
+#                                   most 2000), offset, order_by id or date,
+#                                   _asc or _desc appended (monitoring_show).
+#   POST /2.0/timesheet/search      the same list narrowed by search fields;
+#                                   the reference names id,
+#                                   client_service_id, contact_id, user_id,
+#                                   pr_project_id and status_id, and no date
+#                                   (monitoring_show).
+#   GET  /2.0/timesheet/{id}        one entry (monitoring_show).
+#   GET  /2.0/timesheet_status      the statuses (marked general).
+#   GET  /2.0/client_service        the work types (marked general).
+#   GET  /3.0/users, /3.0/users/me  the account's users, and the token's
+#                                   own (marked general).
+#   GET  /2.0/pr_project            the projects (project_show).
+# "general" is in no row of bexio's scope table: any login of the account
+# reads it.
+#
+# No call takes a date range: bexio's search has no date field. The lists
+# are ordered by date (order_by date_desc, newest first) and paged with
+# offset, and the agent stops at the first entry before the range.
+#
+# The credential is a token minted per call by bexio-mint from the login
+# that bexio-login made for the account BEXIO_ACCOUNT names.
+name: bexio-time
+about: bexio time entries of one account, listed, searched and read, with their statuses, work types, users and projects; nothing changed.
+
+base: https://api.bexio.com
+credential:
+  env: BEXIO_TOKEN
+  header: "Authorization: Bearer {credential}"
+  mint:
+    - name: BEXIO_ACCOUNT
+      secret: false
+  mint_command: [bexio-mint]
+
+check: me
+calls:
+  me:
+    kind: read
+    about: The bexio user the token belongs to (GET /3.0/users/me).
+    request:
+      method: GET
+      path: /3.0/users/me
+    answer: { max: 65536 }
+  timesheets:
+    kind: read
+    about: >-
+      List the account's time entries (GET /2.0/timesheet), each with its
+      user_id, date, duration, client_service_id (work type), pr_project_id,
+      status_id and text. limit is at most 2000 (bexio's default 500),
+      offset skips that many. order_by date_desc lists the newest first:
+      bexio filters no date range, so page with offset until the entries
+      are older than the range wanted.
+    params:
+      limit: { type: string, pattern: "^([1-9][0-9]{0,2}|1[0-9]{3}|2000)$", optional: true }
+      offset: { type: string, pattern: "^[0-9]{1,7}$", optional: true }
+      order_by: { type: enum, values: [id, id_desc, date, date_desc], optional: true }
+    request:
+      method: GET
+      path: /2.0/timesheet
+      query: { limit: "{limit}", offset: "{offset}", order_by: "{order_by}" }
+    answer: { max: 1048576 }
+  timesheets_search:
+    kind: read
+    about: >-
+      List the time entries of one user, project, work type, contact or
+      status (POST /2.0/timesheet/search), each given as an id: user_id
+      (the account's users, see users), project_id (see projects),
+      client_service_id (see client_services), contact_id, status_id (see
+      timesheet_statuses). At least one; given together they all must
+      match. bexio searches no date: order_by date_desc and page with
+      limit and offset, as timesheets does.
+    params:
+      user_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+      project_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+      client_service_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+      contact_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+      status_id: { type: string, pattern: "^[0-9]{1,4}$", optional: true, log: true }
+      limit: { type: string, pattern: "^([1-9][0-9]{0,2}|1[0-9]{3}|2000)$", optional: true }
+      offset: { type: string, pattern: "^[0-9]{1,7}$", optional: true }
+      order_by: { type: enum, values: [id, id_desc, date, date_desc], optional: true }
+    request:
+      method: POST
+      path: /2.0/timesheet/search
+      query: { limit: "{limit}", offset: "{offset}", order_by: "{order_by}" }
+    build: [bexio-timesheet-search-body]
+    answer: { max: 1048576 }
+  timesheet:
+    kind: read
+    about: One time entry by its id (GET /2.0/timesheet/{id}).
+    params:
+      id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+    request:
+      method: GET
+      path: /2.0/timesheet/{id}
+    answer: { max: 65536 }
+  timesheet_statuses:
+    kind: read
+    about: The time entry statuses, id and name (GET /2.0/timesheet_status), to tell an entry's status_id.
+    request:
+      method: GET
+      path: /2.0/timesheet_status
+    answer: { max: 65536 }
+  client_services:
+    kind: read
+    about: >-
+      The work types (Tätigkeiten, bexio's client services) time entries are
+      booked on, id and name (GET /2.0/client_service). limit is at most
+      2000, offset skips that many.
+    params:
+      limit: { type: string, pattern: "^([1-9][0-9]{0,2}|1[0-9]{3}|2000)$", optional: true }
+      offset: { type: string, pattern: "^[0-9]{1,7}$", optional: true }
+    request:
+      method: GET
+      path: /2.0/client_service
+      query: { limit: "{limit}", offset: "{offset}" }
+    answer: { max: 262144 }
+  users:
+    kind: read
+    about: >-
+      The account's bexio users, id and name (GET /3.0/users), to tell whose
+      time entries are whose and which user_id to book on. limit is at
+      most 2000, offset skips that many.
+    params:
+      limit: { type: string, pattern: "^([1-9][0-9]{0,2}|1[0-9]{3}|2000)$", optional: true }
+      offset: { type: string, pattern: "^[0-9]{1,7}$", optional: true }
+    request:
+      method: GET
+      path: /3.0/users
+      query: { limit: "{limit}", offset: "{offset}" }
+    answer: { max: 262144 }
+  projects:
+    kind: read
+    about: >-
+      List the account's projects (GET /2.0/pr_project), so that an entry
+      can be attributed to one by its id. limit is at most 2000, offset
+      skips that many, order_by id or name, _desc for the reverse.
+    params:
+      limit: { type: string, pattern: "^([1-9][0-9]{0,2}|1[0-9]{3}|2000)$", optional: true }
+      offset: { type: string, pattern: "^[0-9]{1,7}$", optional: true }
+      order_by: { type: enum, values: [id, id_desc, name, name_desc], optional: true }
+    request:
+      method: GET
+      path: /2.0/pr_project
+      query: { limit: "{limit}", offset: "{offset}", order_by: "{order_by}" }
+    answer: { max: 1048576 }

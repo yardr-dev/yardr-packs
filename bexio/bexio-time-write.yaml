@@ -1,0 +1,87 @@
+# bexio time entries as a declared source that writes: one entry created
+# as a fixed duration on one date, and one deleted. Reading is the source
+# bexio-time, so that it can be granted without this one.
+#
+# Written from bexio's API reference (docs.bexio.com), read on 10 December
+# 2026, and from what a hand-made source of the same calls met on a live
+# account:
+#   POST   /2.0/timesheet       creates one entry (monitoring_edit). Its
+#                               tracking is a duration ({type: duration,
+#                               date, duration}) or a range; bexio's
+#                               answers also show a stopwatch.
+#   GET    /2.0/timesheet/{id}  reads one, before a delete (monitoring_show).
+#   DELETE /2.0/timesheet/{id}  deletes one, for good (monitoring_edit).
+#   GET    /3.0/users/me        the token's user, the check (marked
+#                               general: any login reads it).
+# An entry is always created as a duration. A stopwatch entry runs in
+# bexio, and one sent again was seen to restart at 0:00; a range wants
+# times of day nobody gave. In one account an entry whose status_id is 3
+# was answered 403 to an edit; status ids differ by account.
+#
+# Left out on purpose: moving an entry or setting its status (billing, as
+# one account does it), and creating work types (done by hand in bexio).
+name: bexio-time-write
+about: bexio time entries of one account, created as a fixed duration on one date, and deleted only where the entry is the logged-in user's own and not yet billed.
+
+base: https://api.bexio.com
+credential:
+  env: BEXIO_TOKEN
+  header: "Authorization: Bearer {credential}"
+  mint:
+    - name: BEXIO_ACCOUNT
+      secret: false
+  mint_command: [bexio-mint]
+
+check: me
+calls:
+  me:
+    kind: read
+    about: The bexio user the token belongs to (GET /3.0/users/me).
+    request:
+      method: GET
+      path: /3.0/users/me
+    answer: { max: 65536 }
+  timesheet_create:
+    kind: update
+    about: >-
+      Create one time entry (POST /2.0/timesheet) as a fixed duration on one
+      date, never a stopwatch: user_id is one of the account's users (see
+      users of bexio-time), date YYYY-MM-DD, duration H:MM (more than 0:00,
+      at most 16:00), client_service_id the work type (see
+      client_services), text what was done, allowable_bill true or false.
+      project_id attributes it to a project; package_id and milestone_id
+      need project_id. The answer is the new entry with its id.
+    params:
+      user_id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+      date: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", log: true }
+      duration: { type: string, pattern: "^[0-9]{1,2}:[0-5][0-9]$", log: true }
+      client_service_id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+      text: { type: string, max: 2000 }
+      allowable_bill: { type: enum, values: ["true", "false"], log: true }
+      project_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+      package_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+      milestone_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+      contact_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+      status_id: { type: string, pattern: "^[0-9]{1,4}$", optional: true, log: true }
+    request:
+      method: POST
+      path: /2.0/timesheet
+    build: [bexio-timesheet-create-body]
+    answer: { max: 65536 }
+  timesheet_delete:
+    kind: update
+    about: >-
+      Delete one time entry for good (DELETE /2.0/timesheet/{id}). bexio
+      cannot undo a delete. The entry is read first, and the call is refused
+      with nothing deleted unless it is the logged-in user's own (see me)
+      and open or in progress, by its status's translation_key (see
+      timesheet_statuses).
+    params:
+      id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+    request:
+      method: DELETE
+      path: /2.0/timesheet/{id}
+    # bexio records no creator on an entry, so the guard holds a delete to
+    # the token's user and an unbilled entry; it prints {} as the body.
+    build: [bexio-timesheet-delete-guard]
+    answer: { max: 65536 }

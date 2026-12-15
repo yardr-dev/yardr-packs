@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""bexio-mint: the yard's mint command for a bexio source.
+
+Reads {"inputs": {"BEXIO_ACCOUNT": "<account>"}, "scope": ...} on stdin,
+refreshes the account's login (made by `bexio-login <account>`) at bexio's
+token endpoint, writes the rotated refresh token back, and prints
+{"token": "...", "expires_at": "<RFC 3339>"} on stdout.
+
+It never prints or logs the client secret or the refresh token.
+"""
+
+import datetime
+import fcntl
+import ipaddress
+import json
+import os
+import re
+import socket
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+ACCOUNT_RE = re.compile(r"^[A-Za-z0-9._@-]{1,64}$")
+DEFAULT_TOKEN_ENDPOINT = "https://auth.bexio.com/realms/bexio/protocol/openid-connect/token"
+# The yard kills a mint after 30 s, lock wait included; all of it fits in this.
+DEADLINE_SECONDS = 25
+# The lock waits no longer than leaves this much of the deadline for the call.
+HTTP_RESERVE_SECONDS = 10
+# A machine can have an IPv6 route but no IPv6 connectivity: a connect to an
+# AAAA address then hangs. Each address gets this long, not the whole budget.
+CONNECT_TIMEOUT_SECONDS = 3
+
+
+class Refused(Exception):
+    pass
+
+
+def config_dir():
+    home = os.environ.get("HOME")
+    if not home:
+        raise Refused("HOME is not set; cannot find the bexio login")
+    return os.path.join(home, ".config", "bexio-mint")
+
+
+def read_account(raw):
+    try:
+        req = json.loads(raw)
+    except ValueError:
+        raise Refused("stdin is not JSON; expected {\"inputs\": {\"BEXIO_ACCOUNT\": ...}, \"scope\": ...}")
+    if not isinstance(req, dict) or not isinstance(req.get("inputs"), dict):
+        raise Refused("stdin has no \"inputs\" object")
+    account = req["inputs"].get("BEXIO_ACCOUNT")
+    if not isinstance(account, str) or not account:
+        raise Refused("input BEXIO_ACCOUNT is not set")
+    if not ACCOUNT_RE.match(account):
+        raise Refused("BEXIO_ACCOUNT %r is not a valid account name (letters, digits, . _ @ -)" % account)
+    return account
+
+
+def check_endpoint(url):
+    u = urllib.parse.urlsplit(url)
+    if u.scheme == "https" and u.hostname:
+        return
+    if u.scheme == "http" and u.hostname:
+        host = u.hostname
+        try:
+            if ipaddress.ip_address(host).is_loopback:
+                return
+        except ValueError:
+            if host == "localhost":
+                return
+    raise Refused("the login's token endpoint is not https; run bexio-login again")
+
+
+def lock(path, deadline):
+    fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+    started = time.monotonic()
+    give_up = deadline - HTTP_RESERVE_SECONDS
+    while True:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return fd
+        except BlockingIOError:
+            if time.monotonic() >= give_up:
+                os.close(fd)
+                raise Refused("another bexio-mint holds the lock on %s for over %ds"
+                              % (path, round(time.monotonic() - started)))
+            time.sleep(0.05)
+
+
+def connect(address, deadline, source_address=None):
+    """Connect to the first address that answers, IPv4 first, each in turn
+    for at most CONNECT_TIMEOUT_SECONDS and none past the deadline."""
+    host, port = address
+    infos = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)
+    v4 = [i for i in infos if i[0] == socket.AF_INET]
+    other = [i for i in infos if i[0] != socket.AF_INET]
+    ordered = []
+    for k in range(max(len(v4), len(other))):
+        ordered += v4[k:k + 1] + other[k:k + 1]
+    err = None
+    for family, kind, proto, _, sockaddr in ordered:
+        left = deadline - time.monotonic()
+        if left <= 0:
+            break
+        s = socket.socket(family, kind, proto)
+        try:
+            s.settimeout(min(CONNECT_TIMEOUT_SECONDS, left))
+            if source_address:
+                s.bind(source_address)
+            s.connect(sockaddr)
+            s.settimeout(max(deadline - time.monotonic(), 0.1))
+            return s
+        except OSError as e:
+            err = e
+            s.close()
+    if err is None:
+        err = socket.timeout("no address of %s answered in time" % host)
+    raise err
+
+
+class _Deadline:
+    """Makes urllib's connections connect with connect() under one deadline."""
+
+    def do_open(self, http_class, req, **kw):
+        def make(*args, **kwargs):
+            conn = http_class(*args, **kwargs)
+            conn._create_connection = (
+                lambda address, timeout=None, source_address=None:
+                connect(address, self.deadline, source_address))
+            return conn
+        return super().do_open(make, req, **kw)
+
+
+class _HTTPHandler(_Deadline, urllib.request.HTTPHandler):
+    pass
+
+
+class _HTTPSHandler(_Deadline, urllib.request.HTTPSHandler):
+    pass
+
+
+def opener(deadline):
+    handlers = [_HTTPHandler(), _HTTPSHandler()]
+    for h in handlers:
+        h.deadline = deadline
+    return urllib.request.build_opener(*handlers)
+
+
+def write_login(path, login):
+    tmp = "%s.tmp.%d" % (path, os.getpid())
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(login, f, indent=2)
+            f.write("\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+    dfd = os.open(os.path.dirname(path), os.O_RDONLY)
+    try:
+        os.fsync(dfd)
+    finally:
+        os.close(dfd)
+
+
+def refresh(login, account, deadline):
+    endpoint = login.get("token_endpoint") or DEFAULT_TOKEN_ENDPOINT
+    check_endpoint(endpoint)
+    body = urllib.parse.urlencode({
+        "grant_type": "refresh_token",
+        "refresh_token": login["refresh_token"],
+        "client_id": login["client_id"],
+        "client_secret": login["client_secret"],
+    }).encode()
+    req = urllib.request.Request(endpoint, data=body, method="POST", headers={
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Accept": "application/json",
+    })
+    left = deadline - time.monotonic()
+    if left <= 0:
+        raise Refused("no time left to reach bexio's token endpoint within %ds" % DEADLINE_SECONDS)
+    try:
+        with opener(deadline).open(req, timeout=left) as resp:
+            answer = json.loads(resp.read())
+    except urllib.error.HTTPError as e:
+        # The endpoint's error body is untrusted and may echo submitted
+        # credentials. Keep it out of errors and logs.
+        if e.code == 400:
+            raise Refused("bexio refused the login for %r; run `bexio-login %s` again"
+                          % (account, account))
+        raise Refused("bexio's token endpoint answered HTTP %d" % e.code)
+    except (urllib.error.URLError, OSError) as e:
+        raise Refused("cannot reach bexio's token endpoint: %s" % getattr(e, "reason", e))
+    except ValueError:
+        raise Refused("bexio's token endpoint answered something that is not JSON")
+    if not isinstance(answer, dict) or not answer.get("access_token"):
+        raise Refused("bexio's token endpoint answered without an access token")
+    return answer
+
+
+def mint(raw):
+    deadline = time.monotonic() + DEADLINE_SECONDS
+    account = read_account(raw)
+    d = config_dir()
+    path = os.path.join(d, account + ".json")
+    if not os.path.exists(path):
+        raise Refused("no bexio login for %r; run `bexio-login %s` in a terminal first" % (account, account))
+    fd = lock(os.path.join(d, account + ".lock"), deadline)
+    try:
+        try:
+            with open(path) as f:
+                login = json.load(f)
+        except (OSError, ValueError):
+            raise Refused("cannot read the bexio login for %r; run `bexio-login %s` again" % (account, account))
+        for k in ("client_id", "client_secret", "refresh_token"):
+            if not isinstance(login.get(k), str) or not login[k]:
+                raise Refused("the bexio login for %r has no %s; run `bexio-login %s` again" % (account, k, account))
+        started = time.time()
+        answer = refresh(login, account, deadline)
+        rotated = answer.get("refresh_token")
+        if rotated and rotated != login["refresh_token"]:
+            login["refresh_token"] = rotated
+            login["refreshed_at"] = utc(started)
+            try:
+                write_login(path, login)
+            except OSError as e:
+                raise Refused("bexio rotated the login for %r but it could not be saved (%s); "
+                              "run `bexio-login %s` again" % (account, e.strerror or e, account))
+    finally:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        os.close(fd)
+    try:
+        expires_in = int(answer.get("expires_in", 300))
+    except (TypeError, ValueError):
+        expires_in = 300
+    return {"token": answer["access_token"], "expires_at": utc(started + expires_in)}
+
+
+def utc(t):
+    return datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def main():
+    try:
+        out = mint(sys.stdin.read())
+    except Refused as e:
+        print("bexio-mint: %s" % e, file=sys.stderr)
+        return 1
+    json.dump(out, sys.stdout)
+    sys.stdout.write("\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

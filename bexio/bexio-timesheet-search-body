@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""bexio-timesheet-search-body: body for POST /2.0/timesheet/search.
+
+Reads {"params": {...}} on stdin: user_id, project_id, client_service_id,
+contact_id, status_id, each optional and at least one given; limit, offset
+and order_by go in the query and are passed over. Prints bexio's search, one
+{"field", "value", "criteria": "="} per id given, which bexio joins with and.
+"""
+import json, re, sys
+
+FIELDS = (("user_id", "user_id"), ("project_id", "pr_project_id"),
+          ("client_service_id", "client_service_id"), ("contact_id", "contact_id"),
+          ("status_id", "status_id"))
+
+
+def fail(msg):
+    print(msg, file=sys.stderr)
+    sys.exit(1)
+
+
+doc = json.load(sys.stdin)
+p = doc.get("params", doc)
+body = []
+for k, field in FIELDS:
+    v = p.get(k)
+    if v in (None, ""):
+        continue
+    if not re.fullmatch(r"[0-9]{1,9}", str(v)):
+        fail(k + " must be a number")
+    body.append({"field": field, "value": str(int(v)), "criteria": "="})
+if not body:
+    fail("give at least one of " + ", ".join(k for k, _ in FIELDS) + "; timesheets lists them all")
+json.dump(body, sys.stdout)
