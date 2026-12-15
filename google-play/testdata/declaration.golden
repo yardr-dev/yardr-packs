@@ -5,6 +5,10 @@
     {
       "about": "Open an edit of the app, a copy of what is live that nobody sees until it is committed. It expires by itself, and it drops any edit this account already has open for the app.",
       "answer": {
+        "errors": [
+          "error.message",
+          "error.status"
+        ],
         "max": 65536,
         "select": [
           "id",
@@ -30,6 +34,10 @@
     {
       "about": "List the app's tracks and the releases on each, as the edit sees them",
       "answer": {
+        "errors": [
+          "error.message",
+          "error.status"
+        ],
         "max": 65536,
         "select": [
           "tracks"
@@ -61,6 +69,10 @@
     {
       "about": "Read one track and the releases on it, as the edit sees them",
       "answer": {
+        "errors": [
+          "error.message",
+          "error.status"
+        ],
         "max": 65536,
         "select": [
           "track",
@@ -100,6 +112,10 @@
     {
       "about": "Upload a bundle from a file into the edit. It is on no track until release puts it on one, and its version code is what release takes.",
       "answer": {
+        "errors": [
+          "error.message",
+          "error.status"
+        ],
         "max": 65536,
         "select": [
           "versionCode",
@@ -144,6 +160,10 @@
     {
       "about": "Put an uploaded bundle on a track as a draft release with its notes and, if given, its name, the title the Play Console shows for it, in the edit. A draft goes nowhere until a person rolls it out in the Play Console.",
       "answer": {
+        "errors": [
+          "error.message",
+          "error.status"
+        ],
         "max": 65536,
         "select": [
           "track",
@@ -228,6 +248,10 @@
     {
       "about": "Roll a release out to everyone on a testing track, internal, closed (alpha) or open (beta), with its notes and, if given, its name. To put a version code that is already uploaded on the next track, make this call in a new edit with that version code, and upload nothing again. Production is not a track this call takes.",
       "answer": {
+        "errors": [
+          "error.message",
+          "error.status"
+        ],
         "max": 65536,
         "select": [
           "track",
@@ -315,6 +339,10 @@
     {
       "about": "Production only. Serve a release to a fraction of users, which stages it, raises the fraction of a staged rollout or resumes a halted one. It sends the version code, the fraction and the status, and no notes or name, so put those on first as a draft with release on production, and read the track back before the commit (README.md, \"Rolling out\"). It reaches real users when the edit is committed, so it is made on the operator's call card and granted to nobody.",
       "answer": {
+        "errors": [
+          "error.message",
+          "error.status"
+        ],
         "max": 65536,
         "select": [
           "track",
@@ -379,6 +407,10 @@
     {
       "about": "Production only. Stop serving a staged rollout. Google's words are that it \"will no longer be served to users\", and that users who already have it are unaffected. Made on the operator's call card, and granted to nobody.",
       "answer": {
+        "errors": [
+          "error.message",
+          "error.status"
+        ],
         "max": 65536,
         "select": [
           "track",
@@ -429,6 +461,10 @@
     {
       "about": "Production only. Serve a release to all users, which is how a staged rollout reaches 100%. Made on the operator's call card, and granted to nobody.",
       "answer": {
+        "errors": [
+          "error.message",
+          "error.status"
+        ],
         "max": 65536,
         "select": [
           "track",
@@ -479,6 +515,10 @@
     {
       "about": "Save the edit into the Play Console, where a person rolls the draft out. This pack cannot hold the commit's changes back from Google's review, so look at the Publishing overview first. It is refused when changes are already in review, and it cancels no review.",
       "answer": {
+        "errors": [
+          "error.message",
+          "error.status"
+        ],
         "max": 65536,
         "select": [
           "id"
@@ -516,6 +556,10 @@
     {
       "about": "Drop an edit and everything put in it, leaving the app as it was",
       "answer": {
+        "errors": [
+          "error.message",
+          "error.status"
+        ],
         "max": 65536
       },
       "kind": "update",

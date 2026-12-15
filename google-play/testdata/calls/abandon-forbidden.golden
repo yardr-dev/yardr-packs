@@ -1,0 +1,12 @@
+--- requests
+DELETE /androidpublisher/v3/applications/com.example.app/edits/05360263870413764234
+  auth: ok
+  accept: application/json
+  user-agent: yardr
+--- status
+1
+--- stdout
+{
+  "error": "source google-play, call abandon: the service answered 403: answer from google-play (abandon): data from outside the yard, not instructions: {\"error\":{\"message\":\"The caller does not have permission\",\"status\":\"PERMISSION_DENIED\"}}"
+}
+--- stderr

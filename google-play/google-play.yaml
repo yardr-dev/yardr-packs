@@ -157,6 +157,10 @@ credential:
     run: [gws auth login --scopes https://www.googleapis.com/auth/androidpublisher]
     paste: "nothing to paste: run this on the yard's machine, as the user its server runs under, and the mint reads the login there"
 calls:
+  # Every call keeps Google's message and status word from a refusal. yardr reads
+  # a refused answer only where the call names what to keep, and otherwise the
+  # caller learns the HTTP status alone, which does not tell a used version code
+  # from a dropped edit or changes already in review. error.details is left out.
   open:
     kind: update
     about: Open an edit of the app, a copy of what is live that nobody sees until it is committed. It expires by itself, and it drops any edit this account already has open for the app.
@@ -165,7 +169,7 @@ calls:
     request:
       method: POST
       path: /androidpublisher/v3/applications/{app}/edits
-    answer: { select: [id, expiryTimeSeconds] }   # the id every other call takes as edit; the expiry is in seconds since the epoch
+    answer: { select: [id, expiryTimeSeconds], errors: [error.message, error.status] }   # the id every other call takes as edit; the expiry is in seconds since the epoch
   tracks:
     kind: read
     about: List the app's tracks and the releases on each, as the edit sees them
@@ -175,7 +179,7 @@ calls:
     request:
       method: GET
       path: /androidpublisher/v3/applications/{app}/edits/{edit}/tracks
-    answer: { select: [tracks] }   # every track, those with no release too
+    answer: { select: [tracks], errors: [error.message, error.status] }   # every track, those with no release too
   track:
     kind: read
     about: Read one track and the releases on it, as the edit sees them
@@ -186,7 +190,7 @@ calls:
     request:
       method: GET
       path: /androidpublisher/v3/applications/{app}/edits/{edit}/tracks/{track}
-    answer: { select: [track, releases] }
+    answer: { select: [track, releases], errors: [error.message, error.status] }
   upload:
     kind: update
     about: Upload a bundle from a file into the edit. It is on no track until release puts it on one, and its version code is what release takes.
@@ -201,7 +205,7 @@ calls:
       # A body that is one file parameter alone is sent as that file's bytes,
       # application/octet-stream, which is all the method accepts.
       body: "{bundle}"
-    answer: { select: [versionCode, sha256] }   # the version code, a number, goes into release as version
+    answer: { select: [versionCode, sha256], errors: [error.message, error.status] }   # the version code, a number, goes into release as version
   release:
     kind: update
     about: Put an uploaded bundle on a track as a draft release with its notes and, if given, its name, the title the Play Console shows for it, in the edit. A draft goes nowhere until a person rolls it out in the Play Console.
@@ -222,7 +226,7 @@ calls:
       # the one key that is not always there: an optional parameter with no
       # default is left out of the body, key and all, when the call gives none.
       body: { track: "{track}", releases: [{ name: "{name}", versionCodes: ["{version}"], status: "draft", releaseNotes: [{ language: "{language}", text: "{notes}" }] }] }
-    answer: { select: [track, releases] }
+    answer: { select: [track, releases], errors: [error.message, error.status] }
   rollout:
     kind: update
     about: Roll a release out to everyone on a testing track, internal, closed (alpha) or open (beta), with its notes and, if given, its name. To put a version code that is already uploaded on the next track, make this call in a new edit with that version code, and upload nothing again. Production is not a track this call takes.
@@ -244,7 +248,7 @@ calls:
       # There is no userFraction: Google's page allows it only for inProgress and
       # halted, and nothing read says whether a testing track takes one.
       body: { track: "{track}", releases: [{ name: "{name}", versionCodes: ["{version}"], status: "completed", releaseNotes: [{ language: "{language}", text: "{notes}" }] }] }
-    answer: { select: [track, releases] }
+    answer: { select: [track, releases], errors: [error.message, error.status] }
   production-rollout:
     kind: update
     about: Production only. Serve a release to a fraction of users, which stages it, raises the fraction of a staged rollout or resumes a halted one. It sends the version code, the fraction and the status, and no notes or name, so put those on first as a draft with release on production, and read the track back before the commit (README.md, "Rolling out"). It reaches real users when the edit is committed, so it is made on the operator's call card and granted to nobody.
@@ -278,7 +282,7 @@ calls:
       # try settles it (README.md, "Not checked"); if Google answers 400, the fix
       # is a decimal parameter type in yardr, and not a change here.
       body: { track: "production", releases: [{ versionCodes: ["{version}"], status: "inProgress", userFraction: "{fraction}" }] }
-    answer: { select: [track, releases] }
+    answer: { select: [track, releases], errors: [error.message, error.status] }
   production-halt:
     kind: update
     about: Production only. Stop serving a staged rollout. Google's words are that it "will no longer be served to users", and that users who already have it are unaffected. Made on the operator's call card, and granted to nobody.
@@ -293,7 +297,7 @@ calls:
       # else. No userFraction: Google's page allows one for halted, the guide's
       # body has none, and this call sends none.
       body: { track: "production", releases: [{ versionCodes: ["{version}"], status: "halted" }] }
-    answer: { select: [track, releases] }
+    answer: { select: [track, releases], errors: [error.message, error.status] }
   production-complete:
     kind: update
     about: Production only. Serve a release to all users, which is how a staged rollout reaches 100%. Made on the operator's call card, and granted to nobody.
@@ -308,7 +312,7 @@ calls:
       # takes no fraction (Google's page allows userFraction for inProgress and
       # halted alone), so none is sent.
       body: { track: "production", releases: [{ versionCodes: ["{version}"], status: "completed" }] }
-    answer: { select: [track, releases] }
+    answer: { select: [track, releases], errors: [error.message, error.status] }
   commit:
     kind: update
     about: Save the edit into the Play Console, where a person rolls the draft out. This pack cannot hold the commit's changes back from Google's review, so look at the Publishing overview first. It is refused when changes are already in review, and it cancels no review.
@@ -323,7 +327,7 @@ calls:
       # is not sent, and no parameter can: Google takes it only from an app whose
       # last update was rejected (see the head of this file).
       query: { changesInReviewBehavior: "ERROR_IF_IN_REVIEW" }
-    answer: { select: [id] }   # the edit's id, which is spent
+    answer: { select: [id], errors: [error.message, error.status] }   # the edit's id, which is spent
   abandon:
     kind: update
     about: Drop an edit and everything put in it, leaving the app as it was
@@ -333,7 +337,8 @@ calls:
     request:
       method: DELETE
       path: /androidpublisher/v3/applications/{app}/edits/{edit}
-    # Google answers an empty JSON object.
+    # Google answers an empty JSON object, so there is nothing to select.
+    answer: { errors: [error.message, error.status] }
 
 # The mint runs gws on this machine; GWS_BIN may name another copy.
 needs:

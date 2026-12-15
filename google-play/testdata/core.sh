@@ -55,10 +55,12 @@ else
   # one query is fixed and no parameter names it; none sends
   # changesNotSentForReview, which Google takes only from an app whose last update
   # was rejected (README.md); and no path goes to anything but an edit, its
-  # tracks, its bundles or its commit.
+  # tracks, its bundles or its commit. Every call keeps Google's message and
+  # status word from a refusal, the calls no case has refused too.
   jq -e '.base == "https://androidpublisher.googleapis.com" and (has("idempotency") | not)
          and ([.calls[] | .name] == ["open", "tracks", "track", "upload", "release", "rollout", "production-rollout", "production-halt", "production-complete", "commit", "abandon"])
          and ([.calls[] | select(.kind == "read") | .name] == ["tracks", "track"])
+         and ([.calls[] | .answer.errors] | all(. == ["error.message", "error.status"]))
          and ([.calls[] | select(.kind == "read") | .request.method] | all(. == "GET"))
          and ([.calls[] | select(.kind == "update") | .name] == ["open", "upload", "release", "rollout", "production-rollout", "production-halt", "production-complete", "commit", "abandon"])
          and ([.calls[] | select(.kind == "update") | .request | .method + " " + .path] ==
@@ -102,7 +104,7 @@ else
          and (.credential.login.paste | startswith("nothing to paste: run this on the yard"))
          and (.credential.login.paste | endswith("and the mint reads the login there"))
          and .needs == [{"program": "gws", "env": "GWS_BIN", "install": ["install-gws"]}]' "$core/declaration.json" >/dev/null
-  ok "the declaration is Google Play's base with eleven calls (two GET reads; POST an edit, POST a bundle, PUT a release, PUT a rollout, three PUTs to production, POST a commit, DELETE an edit), every path an edit's, a release's status is the fixed draft with no status parameter, rollout's is the fixed completed on an enum of the three testing tracks, the production calls' path names production and none has a track, notes, language or name parameter, userFraction stands in production-rollout alone and takes one of six steps, a commit's one query is fixed with no parameter for it and no call sends changesNotSentForReview, a bundle is the file alone as the body, the credential is a Bearer token minted by google-mint for the androidpublisher scope, and it needs gws, installed by install-gws" $?
+  ok "the declaration is Google Play's base with eleven calls (two GET reads; POST an edit, POST a bundle, PUT a release, PUT a rollout, three PUTs to production, POST a commit, DELETE an edit), every path an edit's, a release's status is the fixed draft with no status parameter, rollout's is the fixed completed on an enum of the three testing tracks, the production calls' path names production and none has a track, notes, language or name parameter, userFraction stands in production-rollout alone and takes one of six steps, a commit's one query is fixed with no parameter for it and no call sends changesNotSentForReview, a bundle is the file alone as the body, the credential is a Bearer token minted by google-mint for the androidpublisher scope, it needs gws, installed by install-gws, and every call keeps error.message and error.status of a refusal" $?
 
   # The call's body being one file alone is API 10's, so the pack says so: a
   # yardr that reads less is told to upgrade, and not left to misread upload.
