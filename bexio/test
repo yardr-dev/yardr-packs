@@ -9,19 +9,15 @@
 # (its kind, method, path and build) and the source's credential are
 # compared with testdata/declaration.json, written from bexio's reference.
 # The calls and the mint are also compared with what yardr connector check
-# reads of the same files. No call of the two projects sources is a DELETE,
-# and each of their calls that builds its body has a case below that gives
-# the builder every parameter the call takes.
+# reads of the same files. No call of the four sources is a DELETE, and each
+# call of the two projects sources that builds its body has a case below that
+# gives the builder every parameter the call takes.
 #
 # The builders. Each case of testdata/build/cases.json runs one builder as
 # the yard does, with {"params": ...} on stdin, and compares the body it
 # prints, or its refusal on stderr and a non-zero exit, with the case. The
 # time entry builder makes a duration on one date and refuses a stopwatch; a
 # builder that serves a create and an edit is told which by the case's mode.
-# testdata/guard/test_delete_guard.py runs the delete's guard against a
-# stand-in bexio on 127.0.0.1, with the statuses of two accounts whose ids
-# differ: it lets the logged-in user's own open or in-progress entry go and
-# refuses any other.
 #
 # The login. testdata/login/test_bexio_login.py holds bexio-login's default
 # scopes to the list of SETUP.md step 2 and tries its refusals. It opens no
@@ -106,11 +102,11 @@ if [ "$read_all" = yes ]; then
   else
     fail=1
   fi
-  deletes=$(jq -r '.calls | to_entries[] | select(.value.request.method == "DELETE") | .key' "$tmp/bexio-projects.json" "$tmp/bexio-projects-write.json")
+  deletes=$(for src in $sources; do cat "$tmp/$src.json"; done | jq -r '.name as $src | .calls | to_entries[] | select(.value.request.method == "DELETE") | "\($src) \(.key)"')
   if [ -z "$deletes" ]; then
-    echo "test: the projects sources delete nothing"
+    echo "test: the sources delete nothing"
   else
-    echo "test: the projects sources have a DELETE call: $deletes"
+    echo "test: the sources have a DELETE call: $deletes"
     fail=1
   fi
   # A parameter the declaration takes and the builder does not know would be
@@ -180,14 +176,6 @@ if [ "$build_bad" = 0 ]; then
   echo "test: builders ok ($ncases cases)"
 else
   echo "test: builders failed in $build_bad of $ncases cases"
-  fail=1
-fi
-
-if python3 -m unittest discover -s testdata/guard -p 'test_*.py' > "$tmp/guard.out" 2>&1; then
-  echo "test: delete guard ok ($(grep -o '^Ran [0-9]* tests*' "$tmp/guard.out" | sed 's/^Ran //'))"
-else
-  echo "test: delete guard failed:"
-  sed 's/^/  /' "$tmp/guard.out"
   fail=1
 fi
 

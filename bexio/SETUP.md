@@ -8,8 +8,7 @@ and tasks into the yard as four declared sources:
   entry statuses, the work types (client services), the users and the
   projects. It changes nothing in bexio.
 - `bexio-time-write` writes: it creates one entry as a fixed duration on
-  one date, and deletes one of the logged-in user's own that is not yet
-  billed.
+  one date. It deletes nothing.
 - `bexio-projects` reads: the projects with their states and types, the
   work packages and milestones of a project, and the tasks with their
   statuses and priorities. It changes nothing in bexio.
@@ -74,9 +73,8 @@ and tasks were tried on one on 11 December 2026; what was seen is under
    developer.bexio.com must allow them:
    - `openid` and `profile`, for the sign-in itself
    - `monitoring_show`, for every time entry call of `bexio-time`
-     (`timesheets`, `timesheets_search`, `timesheet`), and for
-     `timesheet_delete`, which reads the entry before it deletes it
-   - `monitoring_edit`, for `timesheet_create` and `timesheet_delete`
+     (`timesheets`, `timesheets_search`, `timesheet`)
+   - `monitoring_edit`, for `timesheet_create`
    - `project_show`, for `projects` of `bexio-time`, and for the project,
      work package and milestone calls of `bexio-projects`
    - `project_edit`, for every project, work package and milestone call of
@@ -172,8 +170,7 @@ and tasks were tried on one on 11 December 2026; what was seen is under
    crew member may call is granted afterwards. The pack's presets, as
    `yardr connector show <pack dir>` prints them:
    1. `read`: every call of `bexio-time`. It changes nothing in bexio.
-   2. `write`: `timesheet_create` and `timesheet_delete` of
-      `bexio-time-write`.
+   2. `write`: `timesheet_create` of `bexio-time-write`.
    3. `projects-read`: every call of `bexio-projects`. It changes nothing
       in bexio.
    4. `projects-write`: the eight create and edit calls of
@@ -189,9 +186,6 @@ and tasks were tried on one on 11 December 2026; what was seen is under
    Writing, each update call by its name, since `read` covers none:
    ```sh
    yardr source grant bexio-time-write timesheet_create --crew yardmaster
-   ```
-   ```sh
-   yardr source grant bexio-time-write timesheet_delete --crew yardmaster
    ```
    ```sh
    yardr source grant bexio-projects-write project_create --crew yardmaster
@@ -306,16 +300,10 @@ What bexio was seen to do, or its reference says, and the calls keep to:
   account (in another account, 3 is done and 4 invoiced):
   `timesheet_statuses` names the statuses of the account, each with its
   `translation_key`.
-- **A delete is for good, and only of one's own open entry.** bexio cannot
-  undo it, and records no creator on an entry, so "an entry this yard
-  created" cannot be checked. `timesheet_delete` reads the entry first and
-  refuses, deleting nothing, unless its `user_id` is the logged-in user's
-  and its status, looked up in the account's statuses, is open or in
-  progress (`translation_key` `lib.model.monitoring_status.type_open` or
-  `lib.model.monitoring_status.type_in_work`). Any other
-  status, a status without a key and a status list that cannot be read are
-  refused. An entry made for another user, or done or billed, is changed
-  by hand in bexio.
+- **A wrong time entry is deleted by hand in bexio.** The pack deletes
+  none: bexio documents no conditional delete, so an entry could be billed
+  between a check of its status and the delete, and no check beforehand
+  makes that safe.
 - **A milestone is edited by PATCH, and its parent is
   `parent_milestone_id`.** On a live account a POST to the milestone's
   path was answered 404; the PATCH changed the fields it was sent and kept
@@ -346,8 +334,9 @@ What bexio was seen to do, or its reference says, and the calls keep to:
 - **No search of tasks by project.** Page through `tasks` and read each
   one's `project_id`.
 
-Left out on purpose: deleting or archiving a project, deleting a work
-package, milestone or task, setting up project types and states (done by
-hand in bexio), moving an entry to another work package and setting its
-status (billing, as one account does it), creating work types (done by
-hand in bexio), and anything that decides what to enter or create.
+Left out on purpose: deleting a time entry (done by hand in bexio, as
+above), deleting or archiving a project, deleting a work package, milestone
+or task, setting up project types and states (done by hand in bexio),
+moving an entry to another work package and setting its status (billing, as
+one account does it), creating work types (done by hand in bexio), and
+anything that decides what to enter or create.

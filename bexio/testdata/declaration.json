@@ -32,8 +32,7 @@
     },
     "calls": {
       "me": { "kind": "read", "method": "GET", "path": "/3.0/users/me", "build": null },
-      "timesheet_create": { "kind": "update", "method": "POST", "path": "/2.0/timesheet", "build": ["bexio-timesheet-create-body"] },
-      "timesheet_delete": { "kind": "update", "method": "DELETE", "path": "/2.0/timesheet/{id}", "build": ["bexio-timesheet-delete-guard"] }
+      "timesheet_create": { "kind": "update", "method": "POST", "path": "/2.0/timesheet", "build": ["bexio-timesheet-create-body"] }
     }
   },
   "bexio-projects": {

@@ -48,6 +48,42 @@
     "want": { "error": "date must be YYYY-MM-DD" }
   },
   {
+    "name": "create: a compact date is refused",
+    "builder": "bexio-timesheet-create-body",
+    "params": { "user_id": "2", "date": "20261210", "duration": "1:00", "client_service_id": "5", "text": "x", "allowable_bill": "true" },
+    "want": { "error": "date must be YYYY-MM-DD" }
+  },
+  {
+    "name": "create: a week date is refused",
+    "builder": "bexio-timesheet-create-body",
+    "params": { "user_id": "2", "date": "2026-W50-4", "duration": "1:00", "client_service_id": "5", "text": "x", "allowable_bill": "true" },
+    "want": { "error": "date must be YYYY-MM-DD" }
+  },
+  {
+    "name": "create: a date without its leading zeros is refused",
+    "builder": "bexio-timesheet-create-body",
+    "params": { "user_id": "2", "date": "2026-12-1", "duration": "1:00", "client_service_id": "5", "text": "x", "allowable_bill": "true" },
+    "want": { "error": "date must be YYYY-MM-DD" }
+  },
+  {
+    "name": "create: a date with a time is refused",
+    "builder": "bexio-timesheet-create-body",
+    "params": { "user_id": "2", "date": "2026-12-10T00:00:00", "duration": "1:00", "client_service_id": "5", "text": "x", "allowable_bill": "true" },
+    "want": { "error": "date must be YYYY-MM-DD" }
+  },
+  {
+    "name": "create: a date with a line break after it is refused",
+    "builder": "bexio-timesheet-create-body",
+    "params": { "user_id": "2", "date": "2026-12-10\n", "duration": "1:00", "client_service_id": "5", "text": "x", "allowable_bill": "true" },
+    "want": { "error": "date must be YYYY-MM-DD" }
+  },
+  {
+    "name": "create: a date in other than ASCII digits is refused",
+    "builder": "bexio-timesheet-create-body",
+    "params": { "user_id": "2", "date": "٢٠٢٦-١٢-١٠", "duration": "1:00", "client_service_id": "5", "text": "x", "allowable_bill": "true" },
+    "want": { "error": "date must be YYYY-MM-DD" }
+  },
+  {
     "name": "create: an empty text is refused",
     "builder": "bexio-timesheet-create-body",
     "params": { "user_id": "2", "date": "2026-12-10", "duration": "1:00", "client_service_id": "5", "text": "   ", "allowable_bill": "true" },
@@ -310,6 +346,27 @@
     "builder": "bexio-task-body",
     "mode": "create",
     "params": {"subject": "x", "user_id": "1", "finish_date": "2026-12-31"},
+    "want": {"error": "finish_date must be a time with its offset, such as 2026-12-31T17:00:00+01:00"}
+  },
+  {
+    "name": "task create: a finish_date with a compact time is refused",
+    "builder": "bexio-task-body",
+    "mode": "create",
+    "params": {"subject": "x", "user_id": "1", "finish_date": "2026-12-31T17000000+01:00"},
+    "want": {"error": "finish_date must be a time with its offset, such as 2026-12-31T17:00:00+01:00"}
+  },
+  {
+    "name": "task create: a finish_date with a compact date is refused",
+    "builder": "bexio-task-body",
+    "mode": "create",
+    "params": {"subject": "x", "user_id": "1", "finish_date": "20261231T17:00:00+01:00"},
+    "want": {"error": "finish_date must be a time with its offset, such as 2026-12-31T17:00:00+01:00"}
+  },
+  {
+    "name": "task create: a finish_date with a line break after it is refused",
+    "builder": "bexio-task-body",
+    "mode": "create",
+    "params": {"subject": "x", "user_id": "1", "finish_date": "2026-12-31T17:00:00+01:00\n"},
     "want": {"error": "finish_date must be a time with its offset, such as 2026-12-31T17:00:00+01:00"}
   },
   {

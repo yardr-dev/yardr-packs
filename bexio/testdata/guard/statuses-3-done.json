@@ -1,7 +1,0 @@
-[
-  {"id": 1, "name": "Offen", "translation_key": "lib.model.monitoring_status.type_open"},
-  {"id": 2, "name": "In Arbeit", "translation_key": "lib.model.monitoring_status.type_in_work"},
-  {"id": 3, "name": "Erledigt", "translation_key": "lib.model.monitoring_status.type_done"},
-  {"id": 4, "name": "Fakturiert", "translation_key": "lib.model.monitoring_status.type_invoiced"},
-  {"id": 5, "name": "Geschlossen", "translation_key": "lib.model.monitoring_status.type_closed"}
-]

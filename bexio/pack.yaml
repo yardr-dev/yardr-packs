@@ -2,10 +2,10 @@
 # imported into the yard and into no depot. Four declared sources over one
 # bexio account: bexio-time reads its time entries, their statuses, work
 # types, users and projects, and bexio-time-write creates an entry as a fixed
-# duration and deletes one; bexio-projects reads its projects, their work
-# packages and milestones, and its tasks, and bexio-projects-write creates and
-# edits them. They are four so that reading can be granted without writing,
-# and time apart from project work.
+# duration; bexio-projects reads its projects, their work packages and
+# milestones, and its tasks, and bexio-projects-write creates and edits them.
+# None deletes anything. They are four so that reading can be granted without
+# writing, and time apart from project work.
 #
 #   yardr connector apply <pack dir>
 #
@@ -37,9 +37,9 @@ presets:
     grants:
       bexio-time: [read]
   write:
-    about: Create a time entry as a fixed duration on one date, and delete one of the logged-in user's own that is not yet billed
+    about: Create a time entry as a fixed duration on one date; delete nothing
     grants:
-      bexio-time-write: [timesheet_create, timesheet_delete]
+      bexio-time-write: [timesheet_create]
   projects-read:
     about: List and read the account's projects, their work packages and milestones, and its tasks; change nothing in bexio
     grants:

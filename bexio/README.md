@@ -7,8 +7,8 @@ apart from project work:
 
 - `bexio-time`: list, search and read time entries, and read the entry
   statuses, work types (client services), users and projects they name.
-- `bexio-time-write`: create an entry as a fixed duration on one date, and
-  delete one of the logged-in user's own that is not yet billed.
+- `bexio-time-write`: create an entry as a fixed duration on one date. No
+  call deletes.
 - `bexio-projects`: list and read projects, their work packages and
   milestones, and tasks, with the states, types, statuses and priorities
   they name.
@@ -47,13 +47,12 @@ December 2026). `general` is bexio's mark for a call any login reads.
 | `users` | `GET /3.0/users` | `limit`, `offset` | general |
 | `projects` | `GET /2.0/pr_project` | `limit`, `offset`, `order_by` | `project_show` |
 
-`bexio-time-write`; the preset `write` grants its two update calls:
+`bexio-time-write`; the preset `write` grants its one update call:
 
 | call | bexio request | parameters | scope |
 |---|---|---|---|
 | `me` | `GET /3.0/users/me` | | general |
 | `timesheet_create` | `POST /2.0/timesheet` | `user_id`, `date`, `duration`, `client_service_id`, `text`, `allowable_bill`; `project_id`, `package_id`, `milestone_id`, `contact_id`, `status_id` optional | `monitoring_edit` |
-| `timesheet_delete` | `GET /3.0/users/me`, `GET /2.0/timesheet/{id}`, then `DELETE /2.0/timesheet/{id}` | `id` | `monitoring_show`, `monitoring_edit` |
 
 `bexio-projects`, all of kind read; the preset `projects-read` grants them
 all:
@@ -111,16 +110,10 @@ What is behind the tables:
   empty text, a `package_id` without `project_id`, and any parameter it
   does not know (yardr refuses those first; the builder holds to it
   when run by itself).
-- `timesheet_delete` is guarded by `bexio-timesheet-delete-guard`, its
-  build: it reads `me`, the entry and the account's statuses with the
-  yard's token and refuses, so nothing is deleted, unless the entry's
-  `user_id` is the logged-in user's and its status's `translation_key` is
-  `lib.model.monitoring_status.type_open` or `.type_in_work`, as one
-  account answered them. Status ids differ by account, so the guard goes
-  by the key, and refuses an unknown or missing one. It then
-  prints `{}`, which goes out as the DELETE's body. bexio records no
-  creator on an entry, so this is as near to "an entry this yard created"
-  as the pack can check.
+- The pack deletes no time entry: a wrong one is deleted by hand in bexio.
+  bexio documents no conditional delete, so an entry could be billed
+  between a check of its status and the delete, and no check beforehand
+  makes that safe.
 - The eight create and edit calls build their bodies with one builder per
   thing, `bexio-project-body`, `bexio-package-body`, `bexio-milestone-body`
   and `bexio-task-body`, told `create` or `edit` by the declaration. Each
@@ -181,24 +174,22 @@ whole of it.
 - `bexio-timesheet-search-body`, `bexio-timesheet-create-body`,
   `bexio-task-search-body`, `bexio-project-body`, `bexio-package-body`,
   `bexio-milestone-body`, `bexio-task-body`: the body builders.
-- `bexio-timesheet-delete-guard`: the delete's build, which checks the
-  entry before it goes.
 - `SETUP.md`: the operator's steps.
 - `test`: the pack's tests, which `.yardr/test` runs.
 - `testdata/`: what the tests read: `declaration.json`, the builders'
-  cases under `build/`, the delete guard's tests under `guard/`, the
-  login's under `login/` and the mint's under `mint/`.
+  cases under `build/`, the login's tests under `login/` and the mint's
+  under `mint/`.
 
 ## Runtimes
 
 `bexio-mint` and the builders need `python3` (3.8 or later, nothing to
-install) on the PATH of the yard's server, and the delete guard needs
-`bash`, `curl` and `jq` there. `bexio-login` needs the same `python3`, a
-browser on the machine it runs on, and port 8765 of 127.0.0.1 free while it
-runs. The test needs `jq`, `python3`, and one of ruby, python3 with PyYAML
-or yq, to read the declarations as data; with yardr on PATH (or `YARDR` naming it) it also compares the calls
-with what `yardr connector check` reads and tries the grants SETUP.md
-teaches in a scratch yard.
+install) on the PATH of the yard's server. `bexio-login` needs the same
+`python3`, a browser on the machine it runs on, and port 8765 of 127.0.0.1
+free while it runs. The test needs `jq`, `python3`, and one of ruby,
+python3 with PyYAML or yq, to read the declarations as data; with yardr on
+PATH (or `YARDR` naming it) it also compares the calls with what
+`yardr connector check` reads and tries the grants SETUP.md teaches in a
+scratch yard.
 
 ## Testing
 
@@ -207,8 +198,8 @@ teaches in a scratch yard.
 ```
 
 needs no network and no secret. It compares the declarations, read as
-data, with `testdata/declaration.json`, and refuses a DELETE in the two
-projects sources; runs each builder on the cases of
+data, with `testdata/declaration.json`, and refuses a DELETE in any of the
+four sources; runs each builder on the cases of
 `testdata/build/cases.json` and compares the body it prints, or its
 refusal, with the case; runs the login's tests
 (`testdata/login/test_bexio_login.py`), which hold its default scopes to
@@ -218,7 +209,8 @@ endpoint on 127.0.0.1. The tests try nothing against a bexio account.
 
 ## Left out
 
-Deleting or archiving a project, deleting a work package, milestone or
+Deleting a time entry (done by hand in bexio, for the reason above),
+deleting or archiving a project, deleting a work package, milestone or
 task, setting up project types and states (done by hand in bexio),
 listing contacts, moving an entry to another work package and setting its
 status (billing, as one account does it, which stays in that account's own
