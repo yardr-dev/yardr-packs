@@ -36,7 +36,15 @@ set -- "$root"/*/pack.yaml
 [ -e "$1" ] || root=.
 cd "$root" || exit 2
 YARDR=${YARDR:-$(command -v yardr || echo yardr)}
-rc=0 n=0
+rc=0 n=0 failed=''
+
+add_failed() {
+  if [ -n "$failed" ]; then
+    failed="$failed, $1"
+  else
+    failed=$1
+  fi
+}
 
 # The scratch yard: one short directory (a unix socket's path is held to 100
 # bytes) with its home, its repository and its state in it. What runs there
@@ -105,22 +113,22 @@ for p in */pack.yaml; do
     # refusal reworded a third time, stands as the bare check's.
     if ! scratch_yard; then
       echo "test: $d: pack check needs a depot, and the scratch yard for it could not be made:"
-      printf '%s\n' "$scratch_why" | sed 's/^/  /'; rc=1
+      printf '%s\n' "$scratch_why" | sed 's/^/  /'; rc=1; add_failed "$d"
     elif yrun pack check "./$d" --depot scratch >/dev/null 2>"$d/.check.err"; then
       echo "test: $d: pack check ok (with --depot scratch)"
     else
-      echo "test: $d: pack check --depot scratch failed:"; sed 's/^/  /' "$d/.check.err"; rc=1
+      echo "test: $d: pack check --depot scratch failed:"; sed 's/^/  /' "$d/.check.err"; rc=1; add_failed "$d"
     fi
   else
-    echo "test: $d: pack check failed:"; sed 's/^/  /' "$d/.check.err"; rc=1
+    echo "test: $d: pack check failed:"; sed 's/^/  /' "$d/.check.err"; rc=1; add_failed "$d"
   fi
   rm -f "$d/.check.err"
   if [ -x "$d/test" ]; then
-    if (cd "$d" && ./test); then echo "test: $d/test ok"; else echo "test: $d/test failed"; rc=1; fi
+    if (cd "$d" && ./test); then echo "test: $d/test ok"; else echo "test: $d/test failed"; rc=1; add_failed "$d/test"; fi
   fi
 done
 # A root with no pack checked nothing, and that is no pass. Name the root, so
 # that a wrong one is plain in the log.
 if [ "$n" = 0 ]; then echo "test: no pack under $PWD: nothing matches */pack.yaml" >&2; rc=1; fi
-if [ "$rc" = 0 ]; then echo "test: sh .yardr/test: pass, $n packs"; else echo "test: sh .yardr/test: FAIL, $n packs"; fi
+if [ "$rc" = 0 ]; then echo "test: sh .yardr/test: pass, $n packs"; else echo "test: sh .yardr/test: FAIL, $n packs; failed: $failed"; fi
 exit $rc
