@@ -1,0 +1,240 @@
+#!/usr/bin/env python3
+"""bexio-login <account>: log a bexio account in once, for bexio-mint.
+
+Asks for the bexio app's client id and secret, opens the browser for bexio's
+login (OAuth Authorization Code flow with PKCE), catches the answer on
+http://127.0.0.1:8765/callback, and stores client id, client secret and
+refresh token in ~/.config/bexio-mint/<account>.json (mode 0600, directory
+0700). Run it again whenever the mint says the login is gone.
+"""
+
+import base64
+import fcntl
+import getpass
+import hashlib
+import http.server
+import json
+import os
+import re
+import secrets
+import sys
+import threading
+import urllib.error
+import urllib.parse
+import urllib.request
+import webbrowser
+
+ACCOUNT_RE = re.compile(r"^[A-Za-z0-9._@-]{1,64}$")
+DISCOVERY = "https://auth.bexio.com/realms/bexio/.well-known/openid-configuration"
+PORT = 8765
+REDIRECT_URI = "http://127.0.0.1:%d/callback" % PORT
+# What the pack's calls need and no more: the list of SETUP.md step 2.
+SCOPES = "openid profile offline_access monitoring_show monitoring_edit project_show project_edit task_show task_edit"
+WAIT_SECONDS = 300
+CALLBACK_REFUSED = "bexio refused the login; check the app's scopes and try again"
+# More scopes for one login, where other work than this pack's uses it too:
+#   BEXIO_EXTRA_SCOPES="article_show kb_offer_show" bexio-login example
+_extra = os.environ.get("BEXIO_EXTRA_SCOPES", "").split()
+for _s in _extra:
+    if not re.match(r"^[a-z_]{1,40}$", _s):
+        print("bexio-login: BEXIO_EXTRA_SCOPES: %r is not a scope name" % _s, file=sys.stderr)
+        sys.exit(2)
+SCOPES = " ".join(SCOPES.split() + [s for s in _extra if s not in SCOPES.split()])
+
+
+def die(msg):
+    print("bexio-login: %s" % msg, file=sys.stderr)
+    sys.exit(1)
+
+
+def get_json(url):
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"Accept": "application/json"}), timeout=20) as r:
+        return json.loads(r.read())
+
+
+def post_form(url, form):
+    req = urllib.request.Request(url, data=urllib.parse.urlencode(form).encode(), method="POST", headers={
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Accept": "application/json",
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        # The endpoint's error body is untrusted and may echo submitted
+        # credentials. Keep it out of the terminal.
+        die("bexio's token endpoint answered HTTP %d; check the app's client ID, client secret "
+            "and redirect URL, then run this login again" % e.code)
+    except (urllib.error.URLError, OSError) as e:
+        die("cannot reach bexio's token endpoint: %s" % getattr(e, "reason", e))
+    except ValueError:
+        die("bexio's token endpoint answered something that is not JSON")
+
+
+def callback_refused(query):
+    """Reduce callback error details to a flag; they are untrusted text."""
+    return bool(query.get("error"))
+
+
+def catch_code(state):
+    """Serve the callback once; return the code bexio sent with our state."""
+    got = {}
+    done = threading.Event()
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            u = urllib.parse.urlsplit(self.path)
+            if u.path != "/callback":
+                self.send_error(404)
+                return
+            q = urllib.parse.parse_qs(u.query)
+            if q.get("state", [""])[0] != state:
+                self._answer(400, "This answer is not for this login (state does not match). Close this tab.")
+                return
+            if callback_refused(q):
+                # The callback is external input; do not echo it into a terminal.
+                got["error"] = True
+            else:
+                got["code"] = q.get("code", [""])[0]
+            self._answer(200, "bexio login received. You can close this tab and go back to the terminal.")
+            done.set()
+
+        def _answer(self, status, text):
+            body = ("<!doctype html><meta charset=utf-8><title>bexio-login</title><p>%s</p>" % text).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass  # the query carries the code; keep it out of the terminal
+
+    try:
+        srv = http.server.HTTPServer(("127.0.0.1", PORT), Handler)
+    except OSError as e:
+        die("cannot listen on 127.0.0.1:%d (%s); is another bexio-login running?" % (PORT, e))
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    return srv, done, got
+
+
+def write_login(path, login):
+    d = os.path.dirname(path)
+    os.makedirs(d, mode=0o700, exist_ok=True)
+    os.chmod(d, 0o700)
+    # The mint's lock: a mint running now would otherwise write its rotation
+    # of the old login over this one.
+    lfd = os.open(path[:-len(".json")] + ".lock", os.O_RDWR | os.O_CREAT, 0o600)
+    fcntl.flock(lfd, fcntl.LOCK_EX)
+    tmp = "%s.tmp.%d" % (path, os.getpid())
+    try:
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            json.dump(login, f, indent=2)
+            f.write("\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+    finally:
+        fcntl.flock(lfd, fcntl.LOCK_UN)
+        os.close(lfd)
+
+
+def main(argv):
+    if len(argv) != 2 or argv[1].startswith("-"):
+        print("usage: bexio-login <account>    e.g. bexio-login example", file=sys.stderr)
+        return 2
+    account = argv[1]
+    if not ACCOUNT_RE.match(account):
+        die("%r is not a valid account name (letters, digits, . _ @ -)" % account)
+    home = os.environ.get("HOME") or die("HOME is not set")
+    path = os.path.join(home, ".config", "bexio-mint", account + ".json")
+
+    print("bexio login for account %r." % account)
+    print("Your bexio app (developer.bexio.com) must have the redirect URL %s" % REDIRECT_URI)
+    client_id = input("Client ID: ").strip()
+    client_secret = getpass.getpass("Client secret (not shown): ").strip()
+    if not client_id or not client_secret:
+        die("client id and client secret are both needed")
+
+    try:
+        oidc = get_json(DISCOVERY)
+        auth_endpoint = oidc["authorization_endpoint"]
+        token_endpoint = oidc["token_endpoint"]
+    except Exception as e:
+        die("cannot read bexio's OpenID configuration at %s: %s" % (DISCOVERY, e))
+
+    state = secrets.token_urlsafe(24)
+    verifier = secrets.token_urlsafe(48)
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    url = auth_endpoint + "?" + urllib.parse.urlencode({
+        "response_type": "code",
+        "client_id": client_id,
+        "redirect_uri": REDIRECT_URI,
+        "scope": SCOPES,
+        "state": state,
+        "code_challenge": challenge,
+        "code_challenge_method": "S256",
+    })
+
+    srv, done, got = catch_code(state)
+    try:
+        print("\nOpening your browser to sign in to bexio. If it does not open, visit:\n  %s\n" % url)
+        webbrowser.open(url)
+        print("Waiting for bexio (up to %d minutes)..." % (WAIT_SECONDS // 60))
+        if not done.wait(WAIT_SECONDS):
+            die("no answer from the browser within %d minutes" % (WAIT_SECONDS // 60))
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    if got.get("error"):
+        die(CALLBACK_REFUSED)
+    if not got.get("code"):
+        die("bexio's answer carried no code")
+
+    answer = post_form(token_endpoint, {
+        "grant_type": "authorization_code",
+        "code": got["code"],
+        "redirect_uri": REDIRECT_URI,
+        "client_id": client_id,
+        "client_secret": client_secret,
+        "code_verifier": verifier,
+    })
+    refresh = answer.get("refresh_token")
+    if not refresh:
+        die("bexio gave no refresh token; does the app allow the offline_access scope?")
+    granted = answer.get("scope", "")
+    missing = sorted(set(SCOPES.split()) - set(granted.split()))
+
+    write_login(path, {
+        "account": account,
+        "client_id": client_id,
+        "client_secret": client_secret,
+        "refresh_token": refresh,
+        "token_endpoint": token_endpoint,
+        "scope": granted,
+    })
+    print("Saved the login to %s (only you can read it)." % path)
+    if missing:
+        bar = "!" * 70
+        print(bar, file=sys.stderr)
+        print("WARNING: bexio did NOT grant these rights: %s" % " ".join(missing), file=sys.stderr)
+        if not granted:
+            print("(bexio sent no list of granted rights at all.)", file=sys.stderr)
+        print("Enable them for the app in the bexio developer portal (and check", file=sys.stderr)
+        print("the user's rights in bexio), then run this login again.", file=sys.stderr)
+        print(bar, file=sys.stderr)
+    print("The yard can now mint tokens for this account with BEXIO_ACCOUNT=%s." % account)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

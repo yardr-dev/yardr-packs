@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""bexio-task-search-body: body for POST /2.0/task/search.
+
+Reads {"params": {...}} on stdin: user_id, contact_id, status_id, each matched
+exactly, and subject, matched in part; each optional and at least one given.
+limit, offset and order_by go in the query and are passed over. Prints bexio's
+search, one {"field", "value", "criteria"} per parameter given.
+"""
+import json, re, sys
+
+IDS = (("user_id", "user_id"), ("contact_id", "contact_id"), ("status_id", "todo_status_id"))
+QUERY = {"limit", "offset", "order_by"}
+
+
+def fail(msg):
+    print(msg, file=sys.stderr)
+    sys.exit(1)
+
+
+doc = json.load(sys.stdin)
+p = doc.get("params", doc)
+unknown = sorted(set(p) - {k for k, _ in IDS} - {"subject"} - QUERY)
+if unknown:
+    fail(", ".join(unknown) + ": not taken by task search")
+body = []
+for k, field in IDS:
+    v = p.get(k)
+    if v in (None, ""):
+        continue
+    if not re.fullmatch(r"[0-9]{1,9}", str(v)):
+        fail(k + " must be a number")
+    body.append({"field": field, "value": str(int(v)), "criteria": "="})
+subject = str(p.get("subject") or "").strip()
+if subject:
+    body.append({"field": "subject", "value": subject, "criteria": "like"})
+if not body:
+    fail("give at least one of user_id, contact_id, status_id, subject; tasks lists them all")
+json.dump(body, sys.stdout, ensure_ascii=False)

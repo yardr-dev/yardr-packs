@@ -1,0 +1,247 @@
+# bexio projects as a declared source that writes: projects, their work
+# packages and milestones, and tasks, each created and edited. Reading is the
+# source bexio-projects, so that it can be granted without this one.
+#
+# Written from bexio's API reference (docs.bexio.com), read on 10 December
+# 2026, and from what the edits met on a live account:
+#   POST  /2.0/pr_project, /{id}    creates a project, edits one
+#                                   (project_edit).
+#   POST  /3.0/projects/{project_id}/packages
+#   PATCH /3.0/projects/{project_id}/packages/{package_id}
+#                                   creates a work package, edits one
+#                                   (project_edit). On the live account
+#                                   pr_milestone_id was ignored on both, and
+#                                   the answer names the field milestone_id.
+#   POST  /3.0/projects/{project_id}/milestones
+#   PATCH /3.0/projects/{project_id}/milestones/{milestone_id}
+#                                   creates a milestone, edits one
+#                                   (project_edit). On the live account the
+#                                   PATCH kept the fields it was not sent, a
+#                                   POST to the same path answered 404, and
+#                                   pr_parent_milestone_id was ignored where
+#                                   parent_milestone_id was taken.
+#   POST  /2.0/task, /{id}          creates a task, edits one (task_edit; the
+#                                   reference marks the edit task_show).
+#   GET   /3.0/users/me             the token's user, the check (marked
+#                                   general: any login reads it).
+# bexio's verb table has PATCH update with partial data. The edits of a
+# project and a task are POSTs, whose body the reference gives the same
+# required fields as the create's, so those are required of the caller too. It
+# does not say what becomes of an optional field left out; the abouts name the
+# ones a live account was seen to keep.
+#
+# Left out on purpose: every delete, archiving a project, and setting up
+# project types and states (done by hand in bexio).
+name: bexio-projects-write
+about: bexio projects of one account, their work packages and milestones, and tasks, created and edited; nothing deleted.
+
+base: https://api.bexio.com
+credential:
+  env: BEXIO_TOKEN
+  header: "Authorization: Bearer {credential}"
+  mint:
+    - name: BEXIO_ACCOUNT
+      secret: false
+  mint_command: [bexio-mint]
+
+check: me
+calls:
+  me:
+    kind: read
+    about: The bexio user the token belongs to (GET /3.0/users/me).
+    request:
+      method: GET
+      path: /3.0/users/me
+    answer: { max: 65536 }
+  project_create:
+    kind: update
+    about: >-
+      Create one project (POST /2.0/pr_project): name, contact_id the
+      customer, user_id the responsible user, state_id (see
+      project_states of bexio-projects) and type_id (see
+      project_types). document_nr only where the account's automatic
+      numbering is off, and then it is required. invoice_type_id is 1
+      hourly rate per service, 2 per employee, 3 for the project, 4
+      fixed price; invoice_amount goes with 3 or 4. budget_type_id is
+      1 total costs, 2 total hours, 3 per service, 4 per employee;
+      budget_amount goes with 1 or 2. The answer is the new project
+      with its id.
+    params:
+      name: { type: string, max: 255 }
+      contact_id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+      user_id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+      state_id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+      type_id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+      contact_sub_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+      document_nr: { type: string, max: 255, optional: true }
+      start_date: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", optional: true, log: true }
+      end_date: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", optional: true, log: true }
+      comment: { type: string, max: 10000, optional: true }
+      invoice_type_id: { type: enum, values: ["1", "2", "3", "4"], optional: true, log: true }
+      invoice_amount: { type: string, pattern: "^[0-9]{1,9}([.][0-9]{1,2})?$", optional: true, log: true }
+      budget_type_id: { type: enum, values: ["1", "2", "3", "4"], optional: true, log: true }
+      budget_amount: { type: string, pattern: "^[0-9]{1,9}([.][0-9]{1,2})?$", optional: true, log: true }
+    request:
+      method: POST
+      path: /2.0/pr_project
+    build: [bexio-project-body, create]
+    answer: { max: 65536 }
+  project_edit:
+    kind: update
+    about: >-
+      Edit one project (POST /2.0/pr_project/{id}), with the
+      parameters of project_create. Read it first (project of
+      bexio-projects): bexio wants name, contact_id, user_id, state_id
+      and type_id again. Left out, start_date, end_date, comment and
+      the budget were seen to be kept. That is not tested for
+      contact_sub_id, document_nr and the invoice type and amount:
+      give those that are to stay. The answer is the project as it is
+      now.
+    params:
+      id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+      name: { type: string, max: 255 }
+      contact_id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+      user_id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+      state_id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+      type_id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+      contact_sub_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+      document_nr: { type: string, max: 255, optional: true }
+      start_date: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", optional: true, log: true }
+      end_date: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", optional: true, log: true }
+      comment: { type: string, max: 10000, optional: true }
+      invoice_type_id: { type: enum, values: ["1", "2", "3", "4"], optional: true, log: true }
+      invoice_amount: { type: string, pattern: "^[0-9]{1,9}([.][0-9]{1,2})?$", optional: true, log: true }
+      budget_type_id: { type: enum, values: ["1", "2", "3", "4"], optional: true, log: true }
+      budget_amount: { type: string, pattern: "^[0-9]{1,9}([.][0-9]{1,2})?$", optional: true, log: true }
+    request:
+      method: POST
+      path: /2.0/pr_project/{id}
+    build: [bexio-project-body, edit]
+    answer: { max: 65536 }
+  package_create:
+    kind: update
+    about: >-
+      Create one work package in a project (POST
+      /3.0/projects/{project_id}/packages): name, estimated_hours as a
+      decimal (1.75), comment, and milestone_id, a milestone of the
+      same project. The answer is the new package with its id.
+    params:
+      project_id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+      name: { type: string, max: 255 }
+      estimated_hours: { type: string, pattern: "^[0-9]{1,5}([.][0-9]{1,2})?$", optional: true, log: true }
+      comment: { type: string, max: 10000, optional: true }
+      milestone_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+    request:
+      method: POST
+      path: /3.0/projects/{project_id}/packages
+    build: [bexio-package-body, create]
+    answer: { max: 65536 }
+  package_edit:
+    kind: update
+    about: >-
+      Edit one work package (PATCH
+      /3.0/projects/{project_id}/packages/{package_id}): only the
+      parameters given are sent, at least one; name and
+      estimated_hours, left out, were seen to be kept. milestone_id
+      puts it under a milestone of the same project. The answer is the
+      package as it is now.
+    params:
+      project_id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+      package_id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+      name: { type: string, max: 255, optional: true }
+      estimated_hours: { type: string, pattern: "^[0-9]{1,5}([.][0-9]{1,2})?$", optional: true, log: true }
+      comment: { type: string, max: 10000, optional: true }
+      milestone_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+    request:
+      method: PATCH
+      path: /3.0/projects/{project_id}/packages/{package_id}
+    build: [bexio-package-body, edit]
+    answer: { max: 65536 }
+  milestone_create:
+    kind: update
+    about: >-
+      Create one milestone in a project (POST
+      /3.0/projects/{project_id}/milestones): name, end_date
+      YYYY-MM-DD, comment, and parent_milestone_id, the milestone of
+      the same project it goes under. The answer is the new milestone
+      with its id.
+    params:
+      project_id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+      name: { type: string, max: 255 }
+      end_date: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", optional: true, log: true }
+      comment: { type: string, max: 10000, optional: true }
+      parent_milestone_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+    request:
+      method: POST
+      path: /3.0/projects/{project_id}/milestones
+    build: [bexio-milestone-body, create]
+    answer: { max: 65536 }
+  milestone_edit:
+    kind: update
+    about: >-
+      Edit one milestone, milestone_id (PATCH
+      /3.0/projects/{project_id}/milestones/{milestone_id}): only the
+      parameters given are sent, at least one, and the others were
+      seen to stay, as with comment alone.
+      parent_milestone_id moves it under another. The answer is the
+      milestone as it is now.
+    params:
+      project_id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+      milestone_id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+      name: { type: string, max: 255, optional: true }
+      end_date: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", optional: true, log: true }
+      comment: { type: string, max: 10000, optional: true }
+      parent_milestone_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+    request:
+      method: PATCH
+      path: /3.0/projects/{project_id}/milestones/{milestone_id}
+    build: [bexio-milestone-body, edit]
+    answer: { max: 65536 }
+  task_create:
+    kind: update
+    about: >-
+      Create one task (POST /2.0/task): subject, user_id who does it,
+      finish_date a time with its offset (2026-12-31T17:00:00+01:00),
+      info the description, project_id, status_id (see task_statuses
+      of bexio-projects) and priority_id (see task_priorities). The
+      answer is the new task with its id.
+    params:
+      subject: { type: string, max: 255 }
+      user_id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+      finish_date: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}$", optional: true, log: true }
+      info: { type: string, max: 10000, optional: true }
+      contact_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+      sub_contact_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+      project_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+      status_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+      priority_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+    request:
+      method: POST
+      path: /2.0/task
+    build: [bexio-task-body, create]
+    answer: { max: 65536 }
+  task_edit:
+    kind: update
+    about: >-
+      Edit one task (POST /2.0/task/{id}), with the parameters of
+      task_create. Read it first (task of bexio-projects): bexio
+      wants subject and user_id again. Left out, finish_date, info,
+      project_id, status_id and priority_id were seen to be kept. That
+      is not tested for contact_id and sub_contact_id: give those that
+      are to stay. The answer is the task as it is now.
+    params:
+      id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+      subject: { type: string, max: 255 }
+      user_id: { type: string, pattern: "^[0-9]{1,9}$", log: true }
+      finish_date: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}$", optional: true, log: true }
+      info: { type: string, max: 10000, optional: true }
+      contact_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+      sub_contact_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+      project_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+      status_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+      priority_id: { type: string, pattern: "^[0-9]{1,9}$", optional: true, log: true }
+    request:
+      method: POST
+      path: /2.0/task/{id}
+    build: [bexio-task-body, edit]
+    answer: { max: 65536 }

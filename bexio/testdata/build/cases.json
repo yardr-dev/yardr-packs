@@ -1,0 +1,397 @@
+[
+  {
+    "name": "create: a duration on one date, the least it takes",
+    "builder": "bexio-timesheet-create-body",
+    "params": { "user_id": "2", "date": "2026-12-10", "duration": "1:30", "client_service_id": "5", "text": "Offerte überarbeitet", "allowable_bill": "true" },
+    "want": { "body": { "user_id": 2, "client_service_id": 5, "text": "Offerte überarbeitet", "allowable_bill": true, "tracking": { "type": "duration", "date": "2026-12-10", "duration": "1:30" } } }
+  },
+  {
+    "name": "create: on a project's package and milestone, for a contact, with a status, not billable",
+    "builder": "bexio-timesheet-create-body",
+    "params": { "user_id": "1", "date": "2026-11-30", "duration": "10:05", "client_service_id": "3", "text": "  Workshop  ", "allowable_bill": "false", "project_id": "12", "package_id": "40", "milestone_id": "7", "contact_id": "301", "status_id": "1" },
+    "want": { "body": { "user_id": 1, "client_service_id": 3, "text": "Workshop", "allowable_bill": false, "tracking": { "type": "duration", "date": "2026-11-30", "duration": "10:05" }, "pr_project_id": 12, "pr_package_id": 40, "pr_milestone_id": 7, "contact_id": 301, "status_id": 1 } }
+  },
+  {
+    "name": "create: a quarter of an hour",
+    "builder": "bexio-timesheet-create-body",
+    "params": { "user_id": "2", "date": "2026-12-10", "duration": "0:15", "client_service_id": "5", "text": "Anruf", "allowable_bill": "true" },
+    "want": { "body": { "user_id": 2, "client_service_id": 5, "text": "Anruf", "allowable_bill": true, "tracking": { "type": "duration", "date": "2026-12-10", "duration": "0:15" } } }
+  },
+  {
+    "name": "create: a stopwatch is refused",
+    "builder": "bexio-timesheet-create-body",
+    "params": { "user_id": "2", "date": "2026-12-10", "duration": "1:30", "client_service_id": "5", "text": "x", "allowable_bill": "true", "tracking": "stopwatch" },
+    "want": { "error": "tracking: not taken; an entry is a duration on one date, never a stopwatch or a range" }
+  },
+  {
+    "name": "create: a range's start and end are refused",
+    "builder": "bexio-timesheet-create-body",
+    "params": { "user_id": "2", "date": "2026-12-10", "duration": "1:30", "client_service_id": "5", "text": "x", "allowable_bill": "true", "start": "2026-12-10 08:00:00", "end": "2026-12-10 09:30:00" },
+    "want": { "error": "end, start: not taken; an entry is a duration on one date, never a stopwatch or a range" }
+  },
+  {
+    "name": "create: a duration of 0:00, as a stopwatch starts, is refused",
+    "builder": "bexio-timesheet-create-body",
+    "params": { "user_id": "2", "date": "2026-12-10", "duration": "0:00", "client_service_id": "5", "text": "x", "allowable_bill": "true" },
+    "want": { "error": "duration must be more than 0:00 and at most 16:00 for one entry on one day" }
+  },
+  {
+    "name": "create: more than 16 hours is refused",
+    "builder": "bexio-timesheet-create-body",
+    "params": { "user_id": "2", "date": "2026-12-10", "duration": "16:01", "client_service_id": "5", "text": "x", "allowable_bill": "true" },
+    "want": { "error": "duration must be more than 0:00 and at most 16:00 for one entry on one day" }
+  },
+  {
+    "name": "create: a date that is none is refused",
+    "builder": "bexio-timesheet-create-body",
+    "params": { "user_id": "2", "date": "2026-02-30", "duration": "1:00", "client_service_id": "5", "text": "x", "allowable_bill": "true" },
+    "want": { "error": "date must be YYYY-MM-DD" }
+  },
+  {
+    "name": "create: a compact date is refused",
+    "builder": "bexio-timesheet-create-body",
+    "params": { "user_id": "2", "date": "20261210", "duration": "1:00", "client_service_id": "5", "text": "x", "allowable_bill": "true" },
+    "want": { "error": "date must be YYYY-MM-DD" }
+  },
+  {
+    "name": "create: a week date is refused",
+    "builder": "bexio-timesheet-create-body",
+    "params": { "user_id": "2", "date": "2026-W50-4", "duration": "1:00", "client_service_id": "5", "text": "x", "allowable_bill": "true" },
+    "want": { "error": "date must be YYYY-MM-DD" }
+  },
+  {
+    "name": "create: a date without its leading zeros is refused",
+    "builder": "bexio-timesheet-create-body",
+    "params": { "user_id": "2", "date": "2026-12-1", "duration": "1:00", "client_service_id": "5", "text": "x", "allowable_bill": "true" },
+    "want": { "error": "date must be YYYY-MM-DD" }
+  },
+  {
+    "name": "create: a date with a time is refused",
+    "builder": "bexio-timesheet-create-body",
+    "params": { "user_id": "2", "date": "2026-12-10T00:00:00", "duration": "1:00", "client_service_id": "5", "text": "x", "allowable_bill": "true" },
+    "want": { "error": "date must be YYYY-MM-DD" }
+  },
+  {
+    "name": "create: a date with a line break after it is refused",
+    "builder": "bexio-timesheet-create-body",
+    "params": { "user_id": "2", "date": "2026-12-10\n", "duration": "1:00", "client_service_id": "5", "text": "x", "allowable_bill": "true" },
+    "want": { "error": "date must be YYYY-MM-DD" }
+  },
+  {
+    "name": "create: a date in other than ASCII digits is refused",
+    "builder": "bexio-timesheet-create-body",
+    "params": { "user_id": "2", "date": "٢٠٢٦-١٢-١٠", "duration": "1:00", "client_service_id": "5", "text": "x", "allowable_bill": "true" },
+    "want": { "error": "date must be YYYY-MM-DD" }
+  },
+  {
+    "name": "create: an empty text is refused",
+    "builder": "bexio-timesheet-create-body",
+    "params": { "user_id": "2", "date": "2026-12-10", "duration": "1:00", "client_service_id": "5", "text": "   ", "allowable_bill": "true" },
+    "want": { "error": "text is required" }
+  },
+  {
+    "name": "create: a package without its project is refused",
+    "builder": "bexio-timesheet-create-body",
+    "params": { "user_id": "2", "date": "2026-12-10", "duration": "1:00", "client_service_id": "5", "text": "x", "allowable_bill": "true", "package_id": "40" },
+    "want": { "error": "package_id needs project_id" }
+  },
+  {
+    "name": "create: no user is refused",
+    "builder": "bexio-timesheet-create-body",
+    "params": { "date": "2026-12-10", "duration": "1:00", "client_service_id": "5", "text": "x", "allowable_bill": "true" },
+    "want": { "error": "user_id is required" }
+  },
+  {
+    "name": "search: one user",
+    "builder": "bexio-timesheet-search-body",
+    "params": { "user_id": "2", "order_by": "date_desc", "limit": "100" },
+    "want": { "body": [ { "field": "user_id", "value": "2", "criteria": "=" } ] }
+  },
+  {
+    "name": "search: a user on a project and work type, project_id as bexio's pr_project_id",
+    "builder": "bexio-timesheet-search-body",
+    "params": { "user_id": "2", "project_id": "12", "client_service_id": "5", "contact_id": "301", "status_id": "1" },
+    "want": { "body": [
+      { "field": "user_id", "value": "2", "criteria": "=" },
+      { "field": "pr_project_id", "value": "12", "criteria": "=" },
+      { "field": "client_service_id", "value": "5", "criteria": "=" },
+      { "field": "contact_id", "value": "301", "criteria": "=" },
+      { "field": "status_id", "value": "1", "criteria": "=" }
+    ] }
+  },
+  {
+    "name": "search: nothing to search by is refused",
+    "builder": "bexio-timesheet-search-body",
+    "params": { "limit": "100" },
+    "want": { "error": "give at least one of user_id, project_id, client_service_id, contact_id, status_id; timesheets lists them all" }
+  },
+  {
+    "name": "search: an id that is no number is refused",
+    "builder": "bexio-timesheet-search-body",
+    "params": { "user_id": "2 or 1=1" },
+    "want": { "error": "user_id must be a number" }
+  },
+  {
+    "name": "project create: the least it takes",
+    "builder": "bexio-project-body",
+    "mode": "create",
+    "params": {"name": "Villa Kunterbunt", "contact_id": "2", "user_id": "1", "state_id": "2", "type_id": "3"},
+    "want": {"body": {"name": "Villa Kunterbunt", "contact_id": 2, "user_id": 1, "pr_state_id": 2, "pr_project_type_id": 3}}
+  },
+  {
+    "name": "project create: every field, under bexio's names",
+    "builder": "bexio-project-body",
+    "mode": "create",
+    "params": {"name": "Villa Kunterbunt", "contact_id": "2", "user_id": "1", "state_id": "2", "type_id": "3", "contact_sub_id": "9", "document_nr": "P-12", "start_date": "2026-12-10", "end_date": "2027-03-31", "comment": "Küche", "invoice_type_id": "3", "invoice_amount": "230.00", "budget_type_id": "1", "budget_amount": "2000"},
+    "want": {"body": {"name": "Villa Kunterbunt", "contact_id": 2, "user_id": 1, "pr_state_id": 2, "pr_project_type_id": 3, "contact_sub_id": 9, "document_nr": "P-12", "start_date": "2026-12-10 00:00:00", "end_date": "2027-03-31 00:00:00", "comment": "Küche", "pr_invoice_type_id": 3, "pr_invoice_type_amount": "230.00", "pr_budget_type_id": 1, "pr_budget_type_amount": "2000"}}
+  },
+  {
+    "name": "project edit: every field, its id left to the path",
+    "builder": "bexio-project-body",
+    "mode": "edit",
+    "params": {"name": "Villa Kunterbunt", "contact_id": "2", "user_id": "1", "state_id": "2", "type_id": "3", "contact_sub_id": "9", "document_nr": "P-12", "start_date": "2026-12-10", "end_date": "2027-03-31", "comment": "Küche", "invoice_type_id": "3", "invoice_amount": "230.00", "budget_type_id": "1", "budget_amount": "2000", "id": "12"},
+    "want": {"body": {"name": "Villa Kunterbunt", "contact_id": 2, "user_id": 1, "pr_state_id": 2, "pr_project_type_id": 3, "contact_sub_id": 9, "document_nr": "P-12", "start_date": "2026-12-10 00:00:00", "end_date": "2027-03-31 00:00:00", "comment": "Küche", "pr_invoice_type_id": 3, "pr_invoice_type_amount": "230.00", "pr_budget_type_id": 1, "pr_budget_type_amount": "2000"}}
+  },
+  {
+    "name": "project create: an id is refused",
+    "builder": "bexio-project-body",
+    "mode": "create",
+    "params": {"name": "Villa Kunterbunt", "contact_id": "2", "user_id": "1", "state_id": "2", "type_id": "3", "id": "12"},
+    "want": {"error": "id: not taken by project create"}
+  },
+  {
+    "name": "project create: unknown parameters are refused",
+    "builder": "bexio-project-body",
+    "mode": "create",
+    "params": {"name": "Villa Kunterbunt", "contact_id": "2", "user_id": "1", "state_id": "2", "type_id": "3", "pr_state_id": "1", "color": "red"},
+    "want": {"error": "color, pr_state_id: not taken by project create"}
+  },
+  {
+    "name": "project edit: an unknown parameter is refused",
+    "builder": "bexio-project-body",
+    "mode": "edit",
+    "params": {"name": "Villa Kunterbunt", "contact_id": "2", "user_id": "1", "state_id": "2", "type_id": "3", "id": "12", "nr": "000002"},
+    "want": {"error": "nr: not taken by project edit"}
+  },
+  {
+    "name": "project edit: a field bexio requires is asked for",
+    "builder": "bexio-project-body",
+    "mode": "edit",
+    "params": {"id": "12", "name": "x", "contact_id": "2", "user_id": "1", "type_id": "3"},
+    "want": {"error": "state_id is required"}
+  },
+  {
+    "name": "project create: a blank name is refused",
+    "builder": "bexio-project-body",
+    "mode": "create",
+    "params": {"name": "  ", "contact_id": "2", "user_id": "1", "state_id": "2", "type_id": "3"},
+    "want": {"error": "name must not be empty"}
+  },
+  {
+    "name": "project create: a date that is none is refused",
+    "builder": "bexio-project-body",
+    "mode": "create",
+    "params": {"name": "Villa Kunterbunt", "contact_id": "2", "user_id": "1", "state_id": "2", "type_id": "3", "end_date": "2026-02-30"},
+    "want": {"error": "end_date must be YYYY-MM-DD"}
+  },
+  {
+    "name": "project create: an amount without a type that takes one is refused",
+    "builder": "bexio-project-body",
+    "mode": "create",
+    "params": {"name": "Villa Kunterbunt", "contact_id": "2", "user_id": "1", "state_id": "2", "type_id": "3", "invoice_type_id": "1", "invoice_amount": "230.00"},
+    "want": {"error": "invoice_amount needs invoice_type_id 3 (hourly rate for the project) or 4 (fixed price)"}
+  },
+  {
+    "name": "project create: a budget amount without its type is refused",
+    "builder": "bexio-project-body",
+    "mode": "create",
+    "params": {"name": "Villa Kunterbunt", "contact_id": "2", "user_id": "1", "state_id": "2", "type_id": "3", "budget_amount": "200"},
+    "want": {"error": "budget_amount needs budget_type_id 1 (total costs) or 2 (total hours)"}
+  },
+  {
+    "name": "package create: every field",
+    "builder": "bexio-package-body",
+    "mode": "create",
+    "params": {"project_id": "12", "name": "Dokumentation", "estimated_hours": "1.75", "comment": "Entwurf", "milestone_id": "3"},
+    "want": {"body": {"name": "Dokumentation", "estimated_time_in_hours": 1.75, "comment": "Entwurf", "milestone_id": 3}}
+  },
+  {
+    "name": "package edit: every field",
+    "builder": "bexio-package-body",
+    "mode": "edit",
+    "params": {"project_id": "12", "package_id": "4", "name": "Doku", "estimated_hours": "8", "comment": "", "milestone_id": "5"},
+    "want": {"body": {"name": "Doku", "estimated_time_in_hours": 8, "comment": "", "milestone_id": 5}}
+  },
+  {
+    "name": "package edit: what is not given is not sent",
+    "builder": "bexio-package-body",
+    "mode": "edit",
+    "params": {"project_id": "12", "package_id": "4", "estimated_hours": "2.5"},
+    "want": {"body": {"estimated_time_in_hours": 2.5}}
+  },
+  {
+    "name": "package create: no name is refused",
+    "builder": "bexio-package-body",
+    "mode": "create",
+    "params": {"project_id": "12", "comment": "x"},
+    "want": {"error": "name is required"}
+  },
+  {
+    "name": "package create: an unknown parameter is refused",
+    "builder": "bexio-package-body",
+    "mode": "create",
+    "params": {"project_id": "12", "name": "x", "spent_time_in_hours": "3"},
+    "want": {"error": "spent_time_in_hours: not taken by package create"}
+  },
+  {
+    "name": "package edit: an unknown parameter is refused",
+    "builder": "bexio-package-body",
+    "mode": "edit",
+    "params": {"project_id": "12", "package_id": "4", "pr_milestone_id": "3"},
+    "want": {"error": "pr_milestone_id: not taken by package edit"}
+  },
+  {
+    "name": "package edit: nothing to change is refused",
+    "builder": "bexio-package-body",
+    "mode": "edit",
+    "params": {"project_id": "12", "package_id": "4"},
+    "want": {"error": "nothing to change: give at least one of name, estimated_hours, comment, milestone_id"}
+  },
+  {
+    "name": "milestone create: every field, under a parent",
+    "builder": "bexio-milestone-body",
+    "mode": "create",
+    "params": {"project_id": "12", "name": "Abnahme", "end_date": "2027-01-31", "comment": "mit Kunde", "parent_milestone_id": "3"},
+    "want": {"body": {"name": "Abnahme", "end_date": "2027-01-31", "comment": "mit Kunde", "parent_milestone_id": 3}}
+  },
+  {
+    "name": "milestone edit: every field",
+    "builder": "bexio-milestone-body",
+    "mode": "edit",
+    "params": {"project_id": "12", "milestone_id": "4", "name": "Abnahme", "end_date": "2027-02-28", "comment": "x", "parent_milestone_id": "5"},
+    "want": {"body": {"name": "Abnahme", "end_date": "2027-02-28", "comment": "x", "parent_milestone_id": 5}}
+  },
+  {
+    "name": "milestone edit: the parent alone, as parent_milestone_id",
+    "builder": "bexio-milestone-body",
+    "mode": "edit",
+    "params": {"project_id": "12", "milestone_id": "4", "parent_milestone_id": "3"},
+    "want": {"body": {"parent_milestone_id": 3}}
+  },
+  {
+    "name": "milestone create: pr_parent_milestone_id, which bexio ignores, is refused",
+    "builder": "bexio-milestone-body",
+    "mode": "create",
+    "params": {"project_id": "12", "name": "x", "pr_parent_milestone_id": "3"},
+    "want": {"error": "pr_parent_milestone_id: not taken by milestone create"}
+  },
+  {
+    "name": "milestone edit: an unknown parameter is refused",
+    "builder": "bexio-milestone-body",
+    "mode": "edit",
+    "params": {"project_id": "12", "milestone_id": "4", "pr_parent_milestone_id": "3"},
+    "want": {"error": "pr_parent_milestone_id: not taken by milestone edit"}
+  },
+  {
+    "name": "milestone edit: nothing to change is refused",
+    "builder": "bexio-milestone-body",
+    "mode": "edit",
+    "params": {"project_id": "12", "milestone_id": "4"},
+    "want": {"error": "nothing to change: give at least one of name, end_date, comment, parent_milestone_id"}
+  },
+  {
+    "name": "task create: every field, project_id as pr_project_id",
+    "builder": "bexio-task-body",
+    "mode": "create",
+    "params": {"subject": "Unterlagen versenden", "user_id": "1", "finish_date": "2026-12-31T17:00:00+01:00", "info": "so schnell wie möglich", "contact_id": "2", "sub_contact_id": "9", "project_id": "12", "status_id": "1", "priority_id": "3"},
+    "want": {"body": {"subject": "Unterlagen versenden", "user_id": 1, "finish_date": "2026-12-31T17:00:00+01:00", "info": "so schnell wie möglich", "contact_id": 2, "sub_contact_id": 9, "pr_project_id": 12, "todo_status_id": 1, "todo_priority_id": 3}}
+  },
+  {
+    "name": "task create: the least it takes",
+    "builder": "bexio-task-body",
+    "mode": "create",
+    "params": {"subject": "Anruf", "user_id": "1"},
+    "want": {"body": {"subject": "Anruf", "user_id": 1}}
+  },
+  {
+    "name": "task edit: every field, its id left to the path",
+    "builder": "bexio-task-body",
+    "mode": "edit",
+    "params": {"subject": "Unterlagen versenden", "user_id": "1", "finish_date": "2026-12-31T17:00:00+01:00", "info": "so schnell wie möglich", "contact_id": "2", "sub_contact_id": "9", "project_id": "12", "status_id": "1", "priority_id": "3", "id": "7"},
+    "want": {"body": {"subject": "Unterlagen versenden", "user_id": 1, "finish_date": "2026-12-31T17:00:00+01:00", "info": "so schnell wie möglich", "contact_id": 2, "sub_contact_id": 9, "pr_project_id": 12, "todo_status_id": 1, "todo_priority_id": 3}}
+  },
+  {
+    "name": "task create: an unknown parameter is refused",
+    "builder": "bexio-task-body",
+    "mode": "create",
+    "params": {"subject": "x", "user_id": "1", "have_remember": "true"},
+    "want": {"error": "have_remember: not taken by task create"}
+  },
+  {
+    "name": "task edit: an unknown parameter is refused",
+    "builder": "bexio-task-body",
+    "mode": "edit",
+    "params": {"id": "7", "subject": "x", "user_id": "1", "place": "1"},
+    "want": {"error": "place: not taken by task edit"}
+  },
+  {
+    "name": "task edit: a field bexio requires is asked for",
+    "builder": "bexio-task-body",
+    "mode": "edit",
+    "params": {"id": "7", "subject": "x", "status_id": "5"},
+    "want": {"error": "user_id is required"}
+  },
+  {
+    "name": "task create: a finish_date without its offset is refused",
+    "builder": "bexio-task-body",
+    "mode": "create",
+    "params": {"subject": "x", "user_id": "1", "finish_date": "2026-12-31"},
+    "want": {"error": "finish_date must be a time with its offset, such as 2026-12-31T17:00:00+01:00"}
+  },
+  {
+    "name": "task create: a finish_date with a compact time is refused",
+    "builder": "bexio-task-body",
+    "mode": "create",
+    "params": {"subject": "x", "user_id": "1", "finish_date": "2026-12-31T17000000+01:00"},
+    "want": {"error": "finish_date must be a time with its offset, such as 2026-12-31T17:00:00+01:00"}
+  },
+  {
+    "name": "task create: a finish_date with a compact date is refused",
+    "builder": "bexio-task-body",
+    "mode": "create",
+    "params": {"subject": "x", "user_id": "1", "finish_date": "20261231T17:00:00+01:00"},
+    "want": {"error": "finish_date must be a time with its offset, such as 2026-12-31T17:00:00+01:00"}
+  },
+  {
+    "name": "task create: a finish_date with a line break after it is refused",
+    "builder": "bexio-task-body",
+    "mode": "create",
+    "params": {"subject": "x", "user_id": "1", "finish_date": "2026-12-31T17:00:00+01:00\n"},
+    "want": {"error": "finish_date must be a time with its offset, such as 2026-12-31T17:00:00+01:00"}
+  },
+  {
+    "name": "a builder run as neither create nor edit refuses",
+    "builder": "bexio-task-body",
+    "mode": "delete",
+    "params": {"id": "7"},
+    "want": {"error": "usage: bexio-task-body create|edit"}
+  },
+  {
+    "name": "task search: every field, the query's passed over",
+    "builder": "bexio-task-search-body",
+    "params": {"user_id": "1", "contact_id": "2", "status_id": "3", "subject": "Offerte", "limit": "100", "offset": "0", "order_by": "id_desc"},
+    "want": {"body": [{"field": "user_id", "value": "1", "criteria": "="}, {"field": "contact_id", "value": "2", "criteria": "="}, {"field": "todo_status_id", "value": "3", "criteria": "="}, {"field": "subject", "value": "Offerte", "criteria": "like"}]}
+  },
+  {
+    "name": "task search: a project, which bexio does not search, is refused",
+    "builder": "bexio-task-search-body",
+    "params": {"project_id": "12"},
+    "want": {"error": "project_id: not taken by task search"}
+  },
+  {
+    "name": "task search: nothing to search by is refused",
+    "builder": "bexio-task-search-body",
+    "params": {"limit": "100"},
+    "want": {"error": "give at least one of user_id, contact_id, status_id, subject; tasks lists them all"}
+  }
+]

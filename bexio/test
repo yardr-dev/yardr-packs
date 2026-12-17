@@ -1,0 +1,245 @@
+#!/bin/sh
+# The bexio pack's tests: what the gate runs beside yardr line check.
+# Needs no network and no secret, done in seconds. It wants jq, python3,
+# and one of ruby, python3 with PyYAML or yq to read the declarations as
+# data; with none of them it fails and says so, since a skipped test would
+# leave the calls unpinned.
+#
+# The declarations. Each is read as data and what yardr sends for each call
+# (its kind, method, path and build) and the source's credential are
+# compared with testdata/declaration.json, written from bexio's reference.
+# The calls and the mint are also compared with what yardr connector check
+# reads of the same files. No call of the four sources is a DELETE, and each
+# call of the two projects sources that builds its body has a case below that
+# gives the builder every parameter the call takes.
+#
+# The builders. Each case of testdata/build/cases.json runs one builder as
+# the yard does, with {"params": ...} on stdin, and compares the body it
+# prints, or its refusal on stderr and a non-zero exit, with the case. The
+# time entry builder makes a duration on one date and refuses a stopwatch; a
+# builder that serves a create and an edit is told which by the case's mode.
+#
+# The login. testdata/login/test_bexio_login.py holds bexio-login's default
+# scopes to the list of SETUP.md step 2 and tries its refusals. It opens no
+# browser and asks bexio nothing.
+#
+# The mint. testdata/mint/test_bexio_mint.py, the mint's own tests, runs
+# bexio-mint against a stand-in token endpoint on 127.0.0.1.
+#
+# The grant. The commands SETUP.md teaches for granting the sources are
+# read out of SETUP.md and run as written against the yardr on PATH, in a
+# scratch yard with the pack applied from its directory. Each must be
+# accepted. Without yardr the grant is not tried, and the test says so.
+set -u
+pack=$(cd "$(dirname "$0")" && pwd)
+cd "$pack" || exit 1
+fail=0
+
+command -v jq >/dev/null 2>&1 || { echo "test: needs jq on PATH"; exit 1; }
+command -v python3 >/dev/null 2>&1 || { echo "test: needs python3 on PATH"; exit 1; }
+
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/bexio-test.XXXXXX") || exit 1
+# The grant's scratch yard has a server that its first command starts and
+# that would outlive the directory it owns: stop it first. core is empty
+# until then, whatever the environment holds.
+core=
+# The trap runs this, which shellcheck does not see in a script that ends
+# in exit.
+# shellcheck disable=SC2329
+cleanup() {
+  if [ -n "${core:-}" ]; then
+    yrun server stop >/dev/null 2>&1
+    rm -rf "${core:?}"
+  fi
+  rm -rf "${tmp:?}"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+
+# yaml2json <file> writes the file, read as YAML, as JSON on stdout.
+yaml2json() {
+  if command -v ruby >/dev/null 2>&1; then
+    ruby -ryaml -rjson -e 'puts JSON.generate(YAML.safe_load(File.read(ARGV[0])))' "$1"
+  elif python3 -c 'import yaml' 2>/dev/null; then
+    python3 -c 'import sys, json, yaml; print(json.dumps(yaml.safe_load(open(sys.argv[1]))))' "$1"
+  elif command -v yq >/dev/null 2>&1; then
+    yq -o=json '.' "$1" 2>/dev/null || yq '.' "$1"
+  else
+    echo "needs ruby, python3 with PyYAML, or yq to read $1" >&2
+    return 1
+  fi
+}
+
+# same <what> <wanted.json> <got.json> is 0 when both are the same JSON,
+# keys in any order, and says the difference where they are not.
+same() {
+  jq -S . "$2" > "$tmp/want.txt" 2>/dev/null || { echo "test: $1: $2 is no JSON"; return 1; }
+  jq -S . "$3" > "$tmp/got.txt" 2>/dev/null || { echo "test: $1: $3 is no JSON"; return 1; }
+  if cmp -s "$tmp/want.txt" "$tmp/got.txt"; then return 0; fi
+  echo "test: $1 differs (- wanted, + got):"
+  diff -u "$tmp/want.txt" "$tmp/got.txt" | sed 's/^/  /'
+  return 1
+}
+
+# ---- the declarations -----------------------------------------------------
+
+sources='bexio-time bexio-time-write bexio-projects bexio-projects-write'
+read_all=yes
+for src in $sources; do
+  if ! yaml2json "$src.yaml" > "$tmp/$src.json" 2> "$tmp/yaml.err"; then
+    echo "test: $src.yaml cannot be read as data: $(cat "$tmp/yaml.err")"
+    fail=1
+    read_all=no
+  fi
+done
+if [ "$read_all" = yes ]; then
+  for src in $sources; do cat "$tmp/$src.json"; done | jq -s '
+    map({key: .name, value: {name, base, check, credential,
+      calls: (.calls | map_values({kind, method: .request.method, path: .request.path, build: (.build // null)}))}})
+    | from_entries' > "$tmp/got.json"
+  if same "declarations (name, base, check, credential, calls)" testdata/declaration.json "$tmp/got.json"; then
+    echo "test: declarations ok"
+  else
+    fail=1
+  fi
+  deletes=$(for src in $sources; do cat "$tmp/$src.json"; done | jq -r '.name as $src | .calls | to_entries[] | select(.value.request.method == "DELETE") | "\($src) \(.key)"')
+  if [ -z "$deletes" ]; then
+    echo "test: the sources delete nothing"
+  else
+    echo "test: the sources have a DELETE call: $deletes"
+    fail=1
+  fi
+  # A parameter the declaration takes and the builder does not know would be
+  # refused at the call, so every one of them must pass a builder in a case.
+  untried=$(jq -r --slurpfile cases testdata/build/cases.json '
+    .calls | to_entries[] | select(.value.build) | .key as $call | .value.build as $b
+    | (.value.params | keys) as $takes
+    | select(any($cases[0][]; [.builder, .mode // empty] == $b and (.want | has("body")) and (.params | keys) == $takes) | not)
+    | $call' "$tmp/bexio-projects.json" "$tmp/bexio-projects-write.json")
+  if [ -z "$untried" ]; then
+    echo "test: every projects call that builds a body has a case with all its parameters"
+  else
+    echo "test: no build case gives all the parameters of: $untried"
+    fail=1
+  fi
+fi
+
+# The same files as yardr itself reads them: each source, its base, its
+# calls with their kinds and its commands. As .yardr/test finds yardr.
+YARDR=${YARDR:-$(command -v yardr || echo yardr)}
+if [ -x "$YARDR" ] && [ "$read_all" = yes ]; then
+  "$YARDR" connector check . --json 2>/dev/null | jq -r '.declared | sort_by(.source)[] | (.source, .base, (.calls[]), (.commands[] | "\(.key) \(.program)"))' > "$tmp/yardr.txt"
+  for src in $(echo "$sources" | tr ' ' '\n' | sort); do
+    jq -r '.name, .base, (.calls | to_entries[] | "\(.key) (\(.value.kind))"), "credential.mint_command \(.credential.mint_command[0])", (.calls | to_entries[] | select(.value.build) | "call.\(.key).build \(.value.build[0])")' "$tmp/$src.json"
+  done > "$tmp/ours.txt"
+  if cmp -s "$tmp/ours.txt" "$tmp/yardr.txt"; then
+    echo "test: yardr connector check reads the same calls and commands"
+  else
+    echo "test: yardr connector check reads the declarations otherwise (- read here, + read by yardr):"
+    diff -u "$tmp/ours.txt" "$tmp/yardr.txt" | sed 's/^/  /'
+    fail=1
+  fi
+else
+  echo "test: yardr not found: the calls were not compared with what it reads"
+fi
+
+# ---- the builders ---------------------------------------------------------
+
+ncases=$(jq 'length' testdata/build/cases.json)
+build_bad=0
+i=0
+while [ "$i" -lt "$ncases" ]; do
+  jq ".[$i]" testdata/build/cases.json > "$tmp/case.json"
+  name=$(jq -r .name "$tmp/case.json")
+  builder=$(jq -r .builder "$tmp/case.json")
+  mode=$(jq -r '.mode // empty' "$tmp/case.json")
+  jq '{params}' "$tmp/case.json" | env -i PATH="$PATH" "./$builder" ${mode:+"$mode"} > "$tmp/out" 2> "$tmp/err"
+  rc=$?
+  if jq -e '.want | has("body")' "$tmp/case.json" >/dev/null; then
+    jq '.want.body' "$tmp/case.json" > "$tmp/want.json"
+    if [ "$rc" != 0 ]; then
+      echo "test: build case '$name': exit $rc, wanted 0: $(cat "$tmp/err")"
+      build_bad=$((build_bad + 1))
+    elif ! same "build case '$name'" "$tmp/want.json" "$tmp/out"; then
+      build_bad=$((build_bad + 1))
+    fi
+  else
+    want_err=$(jq -r '.want.error' "$tmp/case.json")
+    if [ "$rc" = 0 ] || [ -s "$tmp/out" ] || [ "$(cat "$tmp/err")" != "$want_err" ]; then
+      echo "test: build case '$name': exit $rc, stdout '$(cat "$tmp/out")', stderr '$(cat "$tmp/err")'; wanted a refusal '$want_err' and nothing sent"
+      build_bad=$((build_bad + 1))
+    fi
+  fi
+  i=$((i + 1))
+done
+if [ "$build_bad" = 0 ]; then
+  echo "test: builders ok ($ncases cases)"
+else
+  echo "test: builders failed in $build_bad of $ncases cases"
+  fail=1
+fi
+
+# ---- the login ------------------------------------------------------------
+
+if python3 -m unittest discover -s testdata/login -p 'test_*.py' > "$tmp/login.out" 2>&1; then
+  echo "test: login ok ($(grep -o '^Ran [0-9]* tests*' "$tmp/login.out" | sed 's/^Ran //'))"
+else
+  echo "test: login failed:"
+  sed 's/^/  /' "$tmp/login.out"
+  fail=1
+fi
+
+# ---- the mint -------------------------------------------------------------
+
+if python3 -m unittest discover -s testdata/mint -p 'test_*.py' > "$tmp/mint.out" 2>&1; then
+  echo "test: mint ok ($(grep -o '^Ran [0-9]* tests*' "$tmp/mint.out" | sed 's/^Ran //'))"
+else
+  echo "test: mint failed:"
+  sed 's/^/  /' "$tmp/mint.out"
+  fail=1
+fi
+
+# ---- the grant ------------------------------------------------------------
+
+# The commands are read out of SETUP.md, not copied here, so that what is
+# tried is what SETUP teaches. The scratch yard is under a short path (a
+# unix socket's path is held to 100 bytes), and each command of it runs
+# with an environment of its own home and a system PATH, so none of this
+# session's YARDR_* variables lead back to a real yard. It starts no agent,
+# and its server listens on a unix socket alone. The card of SETUP.md
+# grants the group reviewers, which a fresh yard has none of.
+grep -o 'source grant [^`"]*' SETUP.md > "$tmp/grants"
+if [ ! -s "$tmp/grants" ]; then
+  echo "test: grant failed: SETUP.md teaches no source grant command"
+  fail=1
+elif [ ! -x "$YARDR" ]; then
+  echo "test: yardr not found: the grants of SETUP.md were not tried"
+else
+  yrun() { env -i HOME="$core/h" PATH=/usr/bin:/bin "$YARDR" --home "$core/y" --actor tester "$@"; }
+  core=$(mktemp -d /tmp/bexiot.XXXXXX) || exit 1
+  mkdir -p "$core/h"
+  if ! yrun init --harness claude --operator tester > "$core/out" 2>&1; then
+    echo "test: grant failed: the scratch yard could not be made: $(tail -c 300 "$core/out")"
+    fail=1
+  elif ! yrun connector apply "$pack" --yes > "$core/out" 2>&1; then
+    echo "test: grant failed: the pack did not apply from its directory: $(tail -c 300 "$core/out")"
+    fail=1
+  elif ! yrun group add reviewers --runner manual > "$core/out" 2>&1; then
+    echo "test: grant failed: the group of the card could not be made: $(tail -c 300 "$core/out")"
+    fail=1
+  else
+    while IFS= read -r cmd; do
+      # A grant is plain words, so $cmd is split on purpose. Its stdin is
+      # /dev/null so that it cannot read the rest of the list.
+      # shellcheck disable=SC2086
+      if yrun $cmd < /dev/null > "$core/out" 2>&1; then
+        echo "test: grant ok (yardr $cmd)"
+      else
+        echo "test: grant failed: yardr refused 'yardr $cmd', which SETUP.md teaches: $(tail -c 300 "$core/out")"
+        fail=1
+      fi
+    done < "$tmp/grants"
+  fi
+fi
+
+exit $fail

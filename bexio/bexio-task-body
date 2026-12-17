@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""bexio-task-body create|edit: body for POST /2.0/task, which creates a task, and
+POST /2.0/task/{id}, which edits one.
+
+Reads {"params": {...}} on stdin: subject and user_id, which bexio's reference
+marks required on the edit as on the create; optionally finish_date (a time
+with its offset, 2026-12-31T17:00:00+01:00), info, contact_id, sub_contact_id,
+project_id, status_id, priority_id. An edit's id is in the path and not in the
+body.
+"""
+import datetime, json, re, sys
+
+
+def fail(msg):
+    print(msg, file=sys.stderr)
+    sys.exit(1)
+
+
+def number(k, v):
+    if not re.fullmatch(r"[0-9]{1,9}", str(v)):
+        fail(k + " must be a number")
+    return int(v)
+
+
+def filled(k, v):
+    v = str(v).strip()
+    if not v:
+        fail(k + " must not be empty")
+    return v
+
+
+def text(k, v):
+    return str(v)
+
+
+def moment(k, v):
+    try:
+        # fromisoformat alone takes 17000000 for a time too, from Python 3.11 on.
+        if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}", str(v)):
+            raise ValueError
+        datetime.datetime.fromisoformat(str(v))
+    except ValueError:
+        fail(k + " must be a time with its offset, such as 2026-12-31T17:00:00+01:00")
+    return str(v)
+
+
+# parameter: (bexio's field, how its value is read)
+FIELDS = {
+    "subject": ("subject", filled),
+    "user_id": ("user_id", number),
+    "finish_date": ("finish_date", moment),
+    "info": ("info", text),
+    "contact_id": ("contact_id", number),
+    "sub_contact_id": ("sub_contact_id", number),
+    # A task is read back with project_id and written with pr_project_id.
+    "project_id": ("pr_project_id", number),
+    "status_id": ("todo_status_id", number),
+    "priority_id": ("todo_priority_id", number),
+}
+REQUIRED = ("subject", "user_id")
+
+mode = sys.argv[1] if len(sys.argv) == 2 else ""
+if mode not in ("create", "edit"):
+    fail("usage: bexio-task-body create|edit")
+doc = json.load(sys.stdin)
+p = doc.get("params", doc)
+known = set(FIELDS) | ({"id"} if mode == "edit" else set())
+unknown = sorted(set(p) - known)
+if unknown:
+    fail(", ".join(unknown) + ": not taken by task " + mode)
+for k in REQUIRED:
+    if p.get(k) is None:
+        fail(k + " is required")
+
+body = {}
+for k, (field, read) in FIELDS.items():
+    if p.get(k) is not None:
+        body[field] = read(k, p[k])
+json.dump(body, sys.stdout, ensure_ascii=False)
