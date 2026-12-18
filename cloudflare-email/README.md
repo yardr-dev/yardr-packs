@@ -6,11 +6,11 @@ hook event and the yardmaster's inbox, as the declared source
 `cloudflare-email`. The yard never answers from the address. Nothing
 here is compiled into yardr; apply it with:
 
-Commands below call the pack's directory (the
-`cloudflare-email` directory of the yardr-packs checkout) `<pack dir>`.
+Commands below call the connector's directory (the
+`cloudflare-email` directory of the yardr-packs checkout) `<connector dir>`.
 
 ```sh
-yardr pack apply <pack dir>
+yardr connector apply <connector dir>
 ```
 
 from main of this repository. SETUP.md is the operator's steps.
@@ -71,14 +71,14 @@ only addresses whose owners you know, as the mapping card asks.
 
 ## Files
 
-- `pack.yaml`, `cloudflare-email.yaml`: the pack and its hook-only declaration.
+- `pack.yaml`, `cloudflare-email.yaml`: the connector and its hook-only declaration.
 - `cloudflare-email/normalize`: POSIX sh + jq, the verified body to the envelope.
 - `worker/`: the Cloudflare Worker (`worker.js`, `wrangler.toml`,
   `package.json` with postal-mime as the one dependency), its tests
   (`worker.test.js`, `node --test`) and their fixtures
   (`testdata/*.eml`); and the bundle the yard uploads,
   `dist/worker.js`, built from `worker.js` and postal-mime by
-  `build.mjs` (`npm run build`) and committed with the pack.
+  `build.mjs` (`npm run build`) and committed with the connector.
 - `testdata/`: three Worker bodies and their envelopes, goldens beside
   them. `test` feeds each body to normalize and compares byte for byte,
   then runs the Worker's tests where node and postal-mime are present.
@@ -86,7 +86,7 @@ only addresses whose owners you know, as the mapping card asks.
 ## Runtimes
 
 - normalize wants POSIX sh and jq, as `packs/webhook`'s does. The gate
-  knows no language; this is the pack's word for what its program needs.
+  knows no language; this is the connector's word for what its program needs.
 - The Worker runs on Cloudflare: the yard uploads `dist/worker.js`
   on a card, or the operator deploys `worker.js` with wrangler
   (SETUP.md). Its tests and its build want node 18 or later
@@ -103,7 +103,7 @@ in this directory: the normalize goldens, then `node --test` in
 `worker/` and a rebuild of `dist/worker.js` compared against the
 committed copy (a stale dist fails), where node and postal-mime are
 present, else a line saying which is missing, and a pass. The depot's
-gate runs `yardr pack check` on this directory first.
+gate runs `yardr connector check` on this directory first.
 
 ## Left out
 

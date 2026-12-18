@@ -1,16 +1,16 @@
 # proton
 
-Proton Mail, read only. A yard can search the operator's mail, read a message and read the thread a message is in, as `yardr call proton search|message|thread`. These are the same three reads the `google-mail` source gives. The pack sends no mail, writes no draft and sets no flag.
+Proton Mail, read only. A yard can search the operator's mail, read a message and read the thread a message is in, as `yardr call proton search|message|thread`. These are the same three reads the `google-mail` source gives. The connector sends no mail, writes no draft and sets no flag.
 
-Proton offers no public API for mail, so the pack reads it through [Proton Mail Bridge](https://proton.me/mail/bridge), which runs on the yard's machine and serves the account over IMAP on a loopback port. The pack declares the source `proton` and carries a program, `proton-imap`, that answers each call by talking IMAP to Bridge. yardr runs the program (a call's `run`; see "A call may be answered by a command" in `yardr docs integrations`). The program needs Python 3.9 or newer and nothing else. [SETUP.md](SETUP.md) lists what the operator sets up. `.yardr/test` runs `yardr pack check` and this pack's `test`.
+Proton offers no public API for mail, so the connector reads it through [Proton Mail Bridge](https://proton.me/mail/bridge), which runs on the yard's machine and serves the account over IMAP on a loopback port. The connector declares the source `proton` and carries a program, `proton-imap`, that answers each call by talking IMAP to Bridge. yardr runs the program (a call's `run`; see "A call may be answered by a command" in `yardr docs integrations`). The program needs Python 3.9 or newer and nothing else. [SETUP.md](SETUP.md) lists what the operator sets up. `.yardr/test` runs `yardr connector check` and this connector's `test`.
 
 | file | what it is |
 | --- | --- |
-| `pack.yaml` | the pack: kind `source`, the source it declares, one suggested preset (`read`) |
+| `pack.yaml` | the connector: kind `source`, the source it declares, one suggested preset (`read`) |
 | `proton.yaml` | the source: Bridge's default address, one credential, three read calls each run by `proton-imap` |
 | `proton-imap` | the program: `proton-imap search\|message\|thread`, parameters on stdin, one JSON object out |
-| `SETUP.md` | what the operator does: Bridge, the pack, the login, the grant, a first call |
-| `test`, `testdata/` | the pack's tests, a stand-in for Bridge, its mail and the goldens |
+| `SETUP.md` | what the operator does: Bridge, the connector, the login, the grant, a first call |
+| `test`, `testdata/` | the connector's tests, a stand-in for Bridge, its mail and the goldens |
 
 ## The calls
 
@@ -88,15 +88,15 @@ The base is `http://127.0.0.1:1143`, Bridge's default address. It says `http://`
 - The real yardr in a scratch yard, against the same stand-in, through `yardr call`.
 - Python 3.9 (the macOS system Python) and 3.14.
 
-**Not checked: a live Bridge.** The stand-in follows Gluon's source, not a running Bridge's answers. The first call against a real Bridge is therefore the real check. Look at how it greets, what `LIST` returns (the program relies on the `\All`, `\Sent`, `\Trash`, `\Junk` and `\Archive` attributes), the `UIDVALIDITY` values, how long a search of a large mailbox takes, and how an old message's headers and parts look. A difference there is a bug in this pack, not in Bridge.
+**Not checked: a live Bridge.** The stand-in follows Gluon's source, not a running Bridge's answers. The first call against a real Bridge is therefore the real check. Look at how it greets, what `LIST` returns (the program relies on the `\All`, `\Sent`, `\Trash`, `\Junk` and `\Archive` attributes), the `UIDVALIDITY` values, how long a search of a large mailbox takes, and how an old message's headers and parts look. A difference there is a bug in this connector, not in Bridge.
 
 ## The tests
 
-Run `./test` in this directory, or `sh .yardr/test` from the repository, which also runs `yardr pack check`. The test needs `openssl` (for the stand-in's throwaway certificate), `yardr` and Python 3.9 or newer, and it fails if any is missing instead of skipping. It needs no network and no secret, never touches a live Bridge, and takes under half a minute. It has four parts, cheapest first:
+Run `./test` in this directory, or `sh .yardr/test` from the repository, which also runs `yardr connector check`. The test needs `openssl` (for the stand-in's throwaway certificate), `yardr` and Python 3.9 or newer, and it fails if any is missing instead of skipping. It needs no network and no secret, never touches a live Bridge, and takes under half a minute. It has four parts, cheapest first:
 
 1. The program's own functions, called in the test's process. They cover the query translator (tables of what each `q` becomes and is refused for), how a search with accents splits into commands, which hosts skip certificate checks, the parsers for imaplib's answers, HTML to text, the 60 KB bound, the deadline and the timeout.
 2. The program as a process, run the way the yard runs it, against the stand-in. This covers each call's answer (in goldens where the shape matters), big, odd and missing mail, each way a call fails, and an audit of every command the stand-in saw.
 3. The test itself, run again as a process that dies after its temp dir is made. The copy gets an `openssl` that fails, so it exits at the certificate, and the test checks that it removed its temp dir. That holds the test to cleaning up on every exit, not only after its last line.
-4. The real yardr in a scratch yard. It applies the pack from this directory, reads the declaration back, runs the grants SETUP.md teaches exactly as written, and makes each call through `yardr call`, comparing the answer with what the program gives on its own.
+4. The real yardr in a scratch yard. It applies the connector from this directory, reads the declaration back, runs the grants SETUP.md teaches exactly as written, and makes each call through `yardr call`, comparing the answer with what the program gives on its own.
 
 `UPDATE_GOLDEN=1 ./test` rewrites the goldens in `testdata/golden/` from what the program prints. Read the diff before you keep it.

@@ -7,11 +7,11 @@ or reopens an issue or a merge request. It also reads a merge request and its
 CI back, and an agent can ask GitLab questions through declared reads.
 Nothing here is compiled into yardr; apply it with:
 
-Commands below call the pack's directory (the `gitlab` directory of
-the yardr-packs checkout) `<pack dir>`.
+Commands below call the connector's directory (the `gitlab` directory of
+the yardr-packs checkout) `<connector dir>`.
 
 ```sh
-yardr pack apply <pack dir>
+yardr connector apply <connector dir>
 ```
 
 from main of this repository. SETUP.md is the operator's steps.
@@ -19,7 +19,7 @@ from main of this repository. SETUP.md is the operator's steps.
 This is the second slice. The first heard GitLab and spoke in its threads.
 This one reads a merge request and its pipelines back (the `events` key) and
 declares the calls an agent makes (`calls`, and the `read` preset). Running
-the pack against a real GitLab is the next one.
+the connector against a real GitLab is the next one.
 
 ## How it hangs together
 
@@ -206,11 +206,11 @@ Each answer keeps the fields an agent reads and drops the rest, so a field
 the call does not name never reaches the agent. A list leaves out
 descriptions, which `issue` and `merge_request` carry. `merge_request`
 includes the head pipeline with its status, which answers most questions about
-CI. The pack's `read` preset names all six. `yardr pack show gitlab` prints
+CI. The connector's `read` preset names all six. `yardr connector show gitlab` prints
 it, and SETUP.md grants it by name, because yardr's `--preset` takes only the
-presets of packs inside its binary.
+presets of connectors inside its binary.
 
-## Where it differs from GitHub's pack
+## Where it differs from GitHub's connector
 
 - **Quick actions.** GitLab's notes API runs a line that starts with a slash
   as a quick action, such as `/close`, `/assign` or `/approve`, and drops the
@@ -221,7 +221,7 @@ presets of packs inside its binary.
   inside code blocks too, since telling a closed fence from an open one is
   GitLab's job and a wrong guess here would be a hole. Carriage returns go
   first, because GitLab removes them before it looks.
-- **Merge request status.** GitHub's pack refuses a pull request's status,
+- **Merge request status.** GitHub's connector refuses a pull request's status,
   because it would close it unmerged. Here an issue and a merge request are
   both open or closed. `done` closes, `started` reopens, and a merged merge
   request stands at `done` and is never reopened. A stage map's move goes
@@ -236,7 +236,7 @@ presets of packs inside its binary.
   check, `pipeline`, and only where the project asks for it. A job is never
   required on its own.
 - **Words for CI.** GitLab's pipeline hook carries a `status`, and GitHub's
-  run events an `action` and a `conclusion`. The pack derives `conclusion`
+  run events an `action` and a `conclusion`. The connector derives `conclusion`
   from the status in GitHub's words, so the `conclusion` part of a hook line
   reads the same for both: `failed` becomes `failure`, `canceled` becomes
   `cancelled`. A merge request's `opened` is said `open` to the core.
@@ -265,7 +265,7 @@ request as for an issue.
 
 ## The secret token and the signing token
 
-The pack checks the secret token, as the first slice's bead asks. GitLab's
+The connector checks the secret token, as the first slice's bead asks. GitLab's
 docs now recommend a signing token for new webhooks, from GitLab 19.0, and
 call the secret token weaker: a plain value in a header, with no check of the
 body and no age. The core already verifies that signature, so a variant is a
@@ -298,7 +298,7 @@ these first:
 - A pipeline run for a merge request has the head of the source branch as
   `object_attributes.sha`. The documentation shows a sample with a branch name
   for `ref`, and an API sample with `refs/merge-requests/<n>/merge` for a
-  merged results pipeline, whose `sha` is not the head. The pack reads the
+  merged results pipeline, whose `sha` is not the head. The connector reads the
   second from that sample.
 - The merge request's `head_pipeline` is present for the token (GitLab shows it
   only to a user who can view pipelines), carries `project_id`, and is the
@@ -317,7 +317,7 @@ these first:
 
 ## Files
 
-- `pack.yaml`, `gitlab.yaml`: the pack and its declaration.
+- `pack.yaml`, `gitlab.yaml`: the connector and its declaration.
 - `gitlab/normalize`: POSIX sh and jq, the verified body to the envelope.
 - `gitlab/thread`: bash, curl and jq, the thread commands.
 - `gitlab/mr`: bash, curl and jq, the `pr` and `ci` reads.
@@ -338,9 +338,9 @@ these first:
 
 ## Runtimes
 
-`gitlab/normalize` wants POSIX sh and jq, as the other source packs do.
+`gitlab/normalize` wants POSIX sh and jq, as the other connectors do.
 `gitlab/thread` and `gitlab/mr` want bash 3.2 or later, curl and jq. The gate
-knows no language, so this is the pack's word for what its programs need.
+knows no language, so this is the connector's word for what its programs need.
 The test wants python3 and yardr besides, for its last part.
 
 ## Testing
@@ -370,7 +370,7 @@ commands SETUP.md teaches, and makes each call of `testdata/calls/` through
 stays `%2F`, the query is sorted and escaped), whether the token came in
 `PRIVATE-TOKEN`, and what the call kept of the answer. A parameter a call
 refuses shows as no request. The token is looked for in every file the run
-leaves. The depot's gate runs `yardr pack check` on this directory first.
+leaves. The depot's gate runs `yardr connector check` on this directory first.
 
 `UPDATE=1 ./test` writes the goldens again from what the programs print. Read
 the diff before keeping it.

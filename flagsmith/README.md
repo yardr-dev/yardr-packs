@@ -9,17 +9,17 @@ one flag on or off in one environment, and creates a flag in a project.
 The two updates change the live product at once, so each is granted
 by its name alone. Nothing here is compiled into yardr; apply it with:
 
-Commands below call the pack's directory (the `flagsmith` directory of
-the yardr-packs checkout) `<pack dir>`.
+Commands below call the connector's directory (the `flagsmith` directory of
+the yardr-packs checkout) `<connector dir>`.
 
 ```sh
-yardr pack apply <pack dir>
+yardr connector apply <connector dir>
 ```
 
 from main of this repository. SETUP.md is the operator's steps, written
 for whoever runs Flagsmith for the team.
 
-**Not tried against Flagsmith.** The pack was built from Flagsmith's
+**Not tried against Flagsmith.** The connector was built from Flagsmith's
 docs and the live Management API swagger and run against a stand-in.
 No request has been made to api.flagsmith.com, because there is no
 Flagsmith organisation in the yard yet. "What was checked" lists what
@@ -110,7 +110,7 @@ What is behind the table:
   that are wrong (an organisation for a project list, a project for
   an environment list), which the declaration's head comment names.
 - The declaration through the real yardr in a scratch yard against a
-  stand-in (not committed): the pack applies, `source check` makes
+  stand-in (not committed): the connector applies, `source check` makes
   the check call with the token, and each of the seven calls is made
   with `yardr call`, the reads with and without their optional filters,
   `switch` with `true`, and `create` with a name alone and with every
@@ -140,7 +140,7 @@ calls_per_hour=<n>` and `updates_per_hour=<n>`.
 
 ## Files
 
-- `pack.yaml`, `flagsmith.yaml`: the pack, its three presets and its
+- `pack.yaml`, `flagsmith.yaml`: the connector, its three presets and its
   declaration. The declaration's header says what was checked against
   Flagsmith's docs and swagger and what was not.
 - `SETUP.md`: the token, the host, the grants and the first calls.
@@ -152,7 +152,7 @@ calls_per_hour=<n>` and `updates_per_hour=<n>`.
 
 ## Runtimes
 
-- The pack itself wants nothing installed: it carries no program.
+- The connector itself wants nothing installed: it carries no program.
 - The test wants jq 1.6 or later, and ruby, python3 with PyYAML, or yq
   to read `flagsmith.yaml` as data. With none of them it fails and says
   so, since a skip would leave the requests unpinned. It wants no
@@ -170,19 +170,19 @@ way yardr's `internal/source/call.go` builds it, and what the call keeps
 of the recorded answer, and the test compares both with the fixture,
 which was written from Flagsmith's docs and swagger and not from the
 declaration. It then compares the call names, kinds and base with what
-`yardr pack check` reads of the same file.
+`yardr connector check` reads of the same file.
 
 For the grant, the test reads the `source grant` commands SETUP.md
 teaches (step 4's, and the `--run` of its card) and runs each as written
-against the yardr on PATH, in a scratch yard of its own with the pack
+against the yardr on PATH, in a scratch yard of its own with the connector
 applied from its directory, as step 2 says. Each must be accepted. yardr
-takes `--preset` only for a pack inside its own binary, so a SETUP that
+takes `--preset` only for a connector inside its own binary, so a SETUP that
 teaches it fails there, with yardr's reason. Without a yardr the test
 says so and goes on.
 
 `render.jq` follows `call.go` as read, and its requests, queries,
 bodies, headers and kept answers were confirmed with the real yardr
-against a stand-in when the pack was written (see "What was checked").
+against a stand-in when the connector was written (see "What was checked").
 The first live run is the check on the rest.
 
 ## Left out

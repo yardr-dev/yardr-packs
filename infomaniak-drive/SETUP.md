@@ -1,6 +1,6 @@
 # Setting up Infomaniak kDrive
 
-The pack adds Infomaniak's kDrive to the yard as the declared source `infomaniak-drive`: an agent can list a folder's files, read one file's metadata, search files, list a file's comments and download one file's content, and it can upload files, write comments and make share links. It cannot delete, trash, restore, rename, move or copy anything, and it cannot grant anyone access: the share link is the one exception, and it is public to whoever holds it. It is the twin of `google-drive`. Infomaniak sends nothing to the yard, so there is no hook or webhook to set up.
+The connector adds Infomaniak's kDrive to the yard as the declared source `infomaniak-drive`: an agent can list a folder's files, read one file's metadata, search files, list a file's comments and download one file's content, and it can upload files, write comments and make share links. It cannot delete, trash, restore, rename, move or copy anything, and it cannot grant anyone access: the share link is the one exception, and it is public to whoever holds it. It is the twin of `google-drive`. Infomaniak sends nothing to the yard, so there is no hook or webhook to set up.
 
 **The drive is an argument of every call.** kDrive names each drive by a number, which you read off the webapp's URL: if the webapp shows the drive at `https://ksuite.infomaniak.com/all/kdrive/app/drive/12`, the drive is `12`. Every call below takes it as `drive`. The root folder is `1`.
 
@@ -9,23 +9,23 @@ The pack adds Infomaniak's kDrive to the yard as the declared source `infomaniak
 You need:
 
 - an Infomaniak account with a kDrive, and a token for it (step 1);
-- `python3` 3.9 or newer on the `PATH` of the yard's server, with nothing installed beside it: `drive-file`, the one program of the pack, is a Python file that uses only its standard library;
+- `python3` 3.9 or newer on the `PATH` of the yard's server, with nothing installed beside it: `drive-file`, the one program of the connector, is a Python file that uses only its standard library;
 - a yardr that runs a call's `build` and `run` commands (`yardr docs integrations` has "A call may build its body with a command" and "A call may be answered by a command").
 
-Commands below call the pack's directory (the `infomaniak-drive` directory of the yardr-packs checkout) `<pack dir>`.
+Commands below call the connector's directory (the `infomaniak-drive` directory of the yardr-packs checkout) `<connector dir>`.
 
-1. **The token.** In the Infomaniak manager, open the API token list, `https://manager.infomaniak.com/v3/ng/accounts/token/list`, the page Infomaniak's kDrive MCP server names in its README. Make a token with the scope `drive` and no other. Keep the token where you can paste it in step 3, and nowhere else: not in a file, a command line, a card or a note. The pack's variable for it is `INFOMANIAK_DRIVE_TOKEN`.
+1. **The token.** In the Infomaniak manager, open the API token list, `https://manager.infomaniak.com/v3/ng/accounts/token/list`, the page Infomaniak's kDrive MCP server names in its README. Make a token with the scope `drive` and no other. Keep the token where you can paste it in step 3, and nowhere else: not in a file, a command line, a card or a note. The connector's variable for it is `INFOMANIAK_DRIVE_TOKEN`.
 
-2. **The pack.** Read what applying it does, then apply it as the operator, in a terminal, from the yardr-packs checkout with nothing uncommitted in it. The setup card of step 3 is refused for a pack applied from a directory with an uncommitted change (a new file counts) or at another commit than the apply was made at, and any commit of the repository moves that, so ask for the card before the checkout moves on:
+2. **The connector.** Read what applying it does, then apply it as the operator, in a terminal, from the yardr-packs checkout with nothing uncommitted in it. The setup card of step 3 is refused for a connector applied from a directory with an uncommitted change (a new file counts) or at another commit than the apply was made at, and any commit of the repository moves that, so ask for the card before the checkout moves on:
    ```sh
-   yardr pack check <pack dir>
+   yardr connector check <connector dir>
    ```
    ```sh
-   yardr pack apply <pack dir>
+   yardr connector apply <connector dir>
    ```
    The plan says one program, `drive-file`, answers the `download` call and builds the body of the `upload` call, and the apply card says it is run with the credential in its environment and is free to make requests of its own. Read it first: it is one short Python file, and it makes requests to the declaration's base alone, which is `https://api.infomaniak.com`. The token goes to no other host, except where a download's redirect points, which the program follows only on that host.
 
-3. **The setup card, and the token.** Two cards, each asked by a crew member. The first sets the pack up and grants a preset: the card shows the declaration and `drive-file` whole, as the apply does, says that no account is set, and says what the preset grants. The preset is in the command, one of the three step 4 lists, and the first try's is `read`. The operator approves it at a terminal with `yardr bead answer <bead> <ask> --approve`:
+3. **The setup card, and the token.** Two cards, each asked by a crew member. The first sets the connector up and grants a preset: the card shows the declaration and `drive-file` whole, as the apply does, says that no account is set, and says what the preset grants. The preset is in the command, one of the three step 4 lists, and the first try's is `read`. The operator approves it at a terminal with `yardr bead answer <bead> <ask> --approve`:
    ```sh
    yardr bead ask <bead> - <<'ASK'
    Q: Set up kDrive for the yardmaster?
@@ -33,7 +33,7 @@ Commands below call the pack's directory (the `infomaniak-drive` directory of th
    R: connector setup infomaniak-drive --crew yardmaster --preset read --account new
    ASK
    ```
-   On approval the yard applies the pack and grants the preset. It sets no token: `--account new` leaves that to the second card, a secret card, which the operator answers at a terminal with `yardr bead answer <bead> <ask> --secret`. That reads the token as it is typed, unseen. The yard's server writes it into the source's env file, `~/.yardr/sources/infomaniak-drive.env`, and the answer on the bead holds the name and never the value. The source names no check call, so the yard stores the token as it is typed, and step 5's first call is the check of it:
+   On approval the yard applies the connector and grants the preset. It sets no token: `--account new` leaves that to the second card, a secret card, which the operator answers at a terminal with `yardr bead answer <bead> <ask> --secret`. That reads the token as it is typed, unseen. The yard's server writes it into the source's env file, `~/.yardr/sources/infomaniak-drive.env`, and the answer on the bead holds the name and never the value. The source names no check call, so the yard stores the token as it is typed, and step 5's first call is the check of it:
    ```sh
    yardr bead ask <bead> "The kDrive token" --secret infomaniak-drive --context "The token of SETUP.md step 1, made in the Infomaniak manager with the scope drive."
    ```
@@ -44,12 +44,12 @@ Commands below call the pack's directory (the `infomaniak-drive` directory of th
    yardr source key infomaniak-drive
    ```
 
-4. **Who may call what.** A pack of kind source asks no grants at import, so what a crew member may call is granted afterwards, on the card of step 3 or by hand. `yardr pack show infomaniak-drive` prints the pack's three suggested presets, each of which the card takes as its `--preset`:
+4. **Who may call what.** A connector of kind `source` asks no grants at import, so what a crew member may call is granted afterwards, on the card of step 3 or by hand. `yardr connector show infomaniak-drive` prints the connector's three suggested presets, each of which the card takes as its `--preset`:
    1. `read`: every read call, `files`, `file`, `search`, `comments` and `download`, and any read call the source is later given; it writes nothing.
    2. `make`: every read call, and `upload` and `comment`, which write files and comments; it shares nothing.
    3. `everything`: every read call, and `upload`, `comment` and `share`, which makes share links, public to whoever holds them.
 
-   `yardr source grant` takes no `--preset` for a pack applied from a directory (yardr answers "no embedded connector declares it, so no preset names its calls"), so by hand each call is granted by name, and the operator types them:
+   `yardr source grant` takes no `--preset` for a connector applied from a directory (yardr answers "no embedded connector declares it, so no preset names its calls"), so by hand each call is granted by name, and the operator types them:
    ```sh
    yardr source grant infomaniak-drive read --crew yardmaster
    ```
@@ -66,7 +66,7 @@ Commands below call the pack's directory (the `infomaniak-drive` directory of th
    ```sh
    yardr bead ask <bead> "Let the reviewers read kDrive" --run "source grant infomaniak-drive read --group reviewers" --context "The reviewers read the drive to check a bead's files; the card names each call it covers."
    ```
-   One caller may make 60 calls of a source in an hour, 10 of them updates. An agent that reads a drive file by file can run out; raise the limit with `yardr source set infomaniak-drive calls_per_hour=<n>`. Infomaniak allows 60 requests a minute, the figure this pack was asked to respect (it is in the developer portal, and nothing here checked it). yardr counts hours, not minutes, so a raised hourly limit is the operator's to keep under that. To take a grant back, run `yardr source revoke infomaniak-drive read --crew yardmaster`.
+   One caller may make 60 calls of a source in an hour, 10 of them updates. An agent that reads a drive file by file can run out; raise the limit with `yardr source set infomaniak-drive calls_per_hour=<n>`. Infomaniak allows 60 requests a minute, the figure this connector was asked to respect (it is in the developer portal, and nothing here checked it). yardr counts hours, not minutes, so a raised hourly limit is the operator's to keep under that. To take a grant back, run `yardr source revoke infomaniak-drive read --crew yardmaster`.
 
 5. **Check it.** The source names no check call, because every call takes the drive: `yardr source check` looks at the credential and says whether `drive-file` can be run, and sends nothing:
    ```sh
@@ -76,7 +76,7 @@ Commands below call the pack's directory (the `infomaniak-drive` directory of th
    ```sh
    yardr call infomaniak-drive files drive=<id>
    ```
-   If the call fails, the status it prints is the service's refusal. The usual causes are a token that was mistyped or revoked, one made without the scope `drive`, or a drive id that is not the drive's. Give the token again with step 3, or make a new one with step 1. Which status Infomaniak answers to a wrong token was not seen: the pack has never been run against it.
+   If the call fails, the status it prints is the service's refusal. The usual causes are a token that was mistyped or revoked, one made without the scope `drive`, or a drive id that is not the drive's. Give the token again with step 3, or make a new one with step 1. Which status Infomaniak answers to a wrong token was not seen: the connector has never been run against it.
 
 6. **Try it.** As the operator, who may make any call, or in a session that was granted the calls. The drive is not typed at setup: read it off the webapp's URL, and give it as `drive` to every call.
    ```sh
@@ -124,7 +124,7 @@ Commands below call the pack's directory (the `infomaniak-drive` directory of th
    - *an upload is refused as too big*: the call carries 10 MiB. There is no bigger upload and no upload session; put the file in the drive another way.
    - *an upload is refused as already there*: a file of the name is in the folder. Upload under another name: the call overwrites nothing.
    - *an argument is refused with its pattern*: the call was not sent. `yardr source show infomaniak-drive` lists each call's arguments and their patterns.
-   - *a call that worked stops working, or answers in another shape*: Infomaniak changed its drive API. README.md names what the pack was built from; compare it with the developer portal's current pages.
+   - *a call that worked stops working, or answers in another shape*: Infomaniak changed its drive API. README.md names what the connector was built from; compare it with the developer portal's current pages.
 
 8. **Ending.** Take the grants back, then remove the source and its program. The file with the token stays at `~/.yardr/sources/infomaniak-drive.env`, so delete it yourself, and revoke the token in the manager's list:
    ```sh

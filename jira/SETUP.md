@@ -1,10 +1,9 @@
 # Setting up Jira
 
-The pack wires Jira Cloud into the yard as the declared source `jira`. A Jira
+The connector wires Jira Cloud into the yard as the declared source `jira`. A Jira
 webhook delivers issue and comment events to the yard. The yard answers in the
 issue, opens issues and moves them along their workflow, and an agent may read
-an issue or search by JQL. What a stage means in Jira is a flow pack's to say,
-not this file's.
+an issue or search by JQL. The line defines what each stage means in Jira.
 
 **The yard acts as one Atlassian account.** Every crew member given the
 account's token, and every agent granted a call of this source, is that account
@@ -14,9 +13,9 @@ The grant is the permission. Make the account for the yard alone, and give it
 the projects the yard should touch and no others.
 
 You need a Jira Cloud site, an administrator of it for step 4, and a public
-HTTPS address for the yard's hooks. The pack's programs need `bash`, `curl` and
-`jq` on the yard's machine. Commands below call the pack's directory (the `jira`
-directory of the yardr-packs checkout) `<pack dir>`.
+HTTPS address for the yard's hooks. The connector's programs need `bash`, `curl` and
+`jq` on the yard's machine. Commands below call the connector's directory (the `jira`
+directory of the yardr-packs checkout) `<connector dir>`.
 
 1. **The account and its token, in Atlassian.** Make an Atlassian account that
    only the yard uses. A service account fits best. Make it in Atlassian
@@ -40,9 +39,9 @@ directory of the yardr-packs checkout) `<pack dir>`.
    to do then. A token made without scopes (Create API token) also works, and
    can do everything the account can. Step 2 says where it goes.
 
-2. **The pack and the site's address.** Apply the pack as the operator:
+2. **The connector and the site's address.** Apply the connector as the operator:
    ```sh
-   yardr pack apply <pack dir>
+   yardr connector apply <connector dir>
    ```
    The declaration it installs gives the source a placeholder address,
    `https://example.atlassian.net`. A source's credential goes only to the
@@ -110,7 +109,7 @@ directory of the yardr-packs checkout) `<pack dir>`.
    the yard could send to the placeholder.
 
 3. **The account's credentials, in the yard.** The credential is two names:
-   `JIRA_EMAIL`, the account's email, and `JIRA_API_TOKEN`. The pack's `jira/mint`
+   `JIRA_EMAIL`, the account's email, and `JIRA_API_TOKEN`. The connector's `jira/mint`
    makes the Basic credential Atlassian takes from them. They live in env files,
    mode 0600, and never in the store.
 
@@ -231,9 +230,9 @@ directory of the yardr-packs checkout) `<pack dir>`.
    ```
    The reads an agent may ask for through `yardr call` are granted by name.
    `read` covers all three: `viewer` (who the account is), `issue` (one issue with
-   its comments) and `search` (a JQL query, a page at a time). `yardr pack show
-   jira` prints the pack's suggestion. A group of agents takes `--group <group>`
-   in place of `--crew <name>`.
+   its comments) and `search` (a JQL query, a page at a time).
+   `yardr connector show jira` prints the connector's suggestion. A group of
+   agents takes `--group <group>` in place of `--crew <name>`.
    ```sh
    yardr source grant jira read --crew <name>
    ```
@@ -274,20 +273,20 @@ directory of the yardr-packs checkout) `<pack dir>`.
 
 9. **Beads that track issues (optional).** The shipped declaration has no `link`
    key, because the address of a Jira issue starts with your site's own host and
-   no pack can name that. Without the key, `yardr link add <bead> <Jira address>`
+   no connector can name that. Without the key, `yardr link add <bead> <Jira address>`
    is refused (yardr knows no issues there), so a bead cannot track a Jira issue
    and a stage map has nothing to move. The thread commands do not need it. They
    work on the thread's id, which is the issue key.
 
    To have it, add the key to a copy of the declaration from `link.example.yaml`,
    with your site's own host. Start from a fresh copy so the key is added once:
-   copy `<pack dir>/jira.yaml` to `<pack dir>/jira.local.yaml` (your `host=` or
+   copy `<connector dir>/jira.yaml` to `<connector dir>/jira.local.yaml` (your `host=` or
    `site=` setting stands over its placeholder), then
    ```sh
-   sed 's|<site host>|<site>.atlassian.net|g' <pack dir>/link.example.yaml >> <pack dir>/jira.local.yaml
+   sed 's|<site host>|<site>.atlassian.net|g' <connector dir>/link.example.yaml >> <connector dir>/jira.local.yaml
    ```
    ```sh
-   yardr source add <pack dir>/jira.local.yaml
+   yardr source add <connector dir>/jira.local.yaml
    ```
    After that `yardr link add <bead> https://<site>.atlassian.net/browse/SHED-7`
    makes the bead track the issue. The key stays as typed, and anything after the
@@ -300,16 +299,16 @@ directory of the yardr-packs checkout) `<pack dir>`.
    yardr hook add jira --source jira --secret-file ~/.yardr/jira.secret --unknown allow --as <name> --map task:new=started --map task:review=review --map task:merged=done
    ```
 
-10. **Updating the pack, and when the token ends.** A pack applied again replaces
+10. **Updating the connector, and when the token ends.** A connector applied again replaces
     the source's declaration whole. Your env file, the grants and the hook stay,
     and so does an address given with `yardr source set jira host=` or `site=`
     (step 2): it is a setting of the source and not part of the declaration, so
     the placeholder address does not come back for it and nothing is done after
     the apply. After pulling the checkout, read what would change:
     ```sh
-    yardr pack check <pack dir>
+    yardr connector check <connector dir>
     ```
-    A copy added with `yardr source add` is the declaration, and a pack applied
+    A copy added with `yardr source add` is the declaration, and a connector applied
     again replaces it. The copy of step 9 is there for the link key, and the
     address comes from your setting, so after the apply the link key is gone and
     the address stays. If you use the key, make the copy again from the new
@@ -320,7 +319,7 @@ directory of the yardr-packs checkout) `<pack dir>`.
     no template for the gateway. If you made one, the plan lists the address as
     `base: <your address> -> https://example.atlassian.net`, and the new template
     as `path_template: (none) -> https://api.atlassian.com/ex/jira/{site}`. The
-    first is the copy being undone, which is what you want now. Apply the pack.
+    first is the copy being undone, which is what you want now. Apply the connector.
     Until you give the cloud id (step 2) the credential is held back from the
     placeholder, a host no yard owns: a call is refused and nothing is sent,
     `yardr source check jira` fails, and the thread commands refuse to run. Then

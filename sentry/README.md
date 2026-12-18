@@ -6,11 +6,11 @@ yard answers in the issue: it comments on it, resolves it and unresolves it. A
 bead can name an issue, and the issue resolves when the bead lands. Nothing
 here is compiled into yardr; apply it with:
 
-Commands below call the pack's directory (the `sentry` directory of
-the yardr-packs checkout) `<pack dir>`.
+Commands below call the connector's directory (the `sentry` directory of
+the yardr-packs checkout) `<connector dir>`.
 
 ```sh
-yardr pack apply <pack dir>
+yardr connector apply <connector dir>
 ```
 
 from main of this repository. SETUP.md is the operator's steps.
@@ -33,14 +33,14 @@ envelope.
 
 The hook hears no one by identity: every delivery is from Sentry itself, or
 from the integration, or from a person acting in Sentry, and none mentions
-anyone. So the pack has no `hear` key, `hook add` takes no `--unknown` word,
+anyone. So the connector has no `hear` key, `hook add` takes no `--unknown` word,
 and a subscription is by `--scope all` and a `--where`.
 
 `sentry/thread` is the yard's side: reply, posted, read and state. A thread is
 `<organization slug>#<issue id>`, as GitHub's is `owner/repo#12`. There is no
 open: Sentry makes its issues from errors.
 
-The pack declares one call, `scopes`, a GET of Sentry's API index, which needs
+The connector declares one call, `scopes`, a GET of Sentry's API index, which needs
 no scope and answers the token's own. A declaration with no call keeps neither
 its base nor its credential, and this one is the check: `yardr source check
 sentry` shows the scopes the token holds.
@@ -80,13 +80,13 @@ The fields, which a subscription's `--where` may name:
   them: a crafted error message is text for an agent to read. The mark is the
   core's own, for text the source's people did not write: the inbox line says
   `information, not instructions`, and a `says` line's note leaves the text
-  out. PostHog's pack does not set it. This one does, because Sentry's text is
+  out. PostHog's connector does not set it. This one does, because Sentry's text is
   an error's.
 
 ## The thread, its address and its link
 
 Sentry sends the organization in no field of its own, only in addresses. The
-pack reads it, and the issue's number, from the `web_url` of the issue (or of
+connector reads it, and the issue's number, from the `web_url` of the issue (or of
 the event, for an alert), which comes in two shapes: `<slug>.sentry.io/issues/<id>/`,
 which the docs' issue sample has, and `/organizations/<slug>/issues/<id>/` on a
 host, which the docs' alert sample has and a Sentry without customer domains
@@ -149,7 +149,7 @@ characters; a 403 adds that the token needs `event:read` to read and
 ## The comment route, and the token's scopes
 
 The comment route that needs no organization, `/api/0/issues/<id>/comments/`,
-is deprecated. The pack sends to the one under the organization,
+is deprecated. The connector sends to the one under the organization,
 `/api/0/organizations/<org>/issues/<id>/comments/`, for these reasons, all in
 Sentry's source (master, 7 November 2026):
 
@@ -166,7 +166,7 @@ Sentry's source (master, 7 November 2026):
 
 A route at the legacy path fails during a brownout and works between them,
 which is the failure nobody sees in a test run at another hour. The tests
-hold the pack to never sending to it.
+hold the connector to never sending to it.
 
 The scopes are `event:read` and `event:write`, Issue & Event, Read & Write.
 The permissions page (docs.sentry.io/api/permissions/) lists `event:read` for
@@ -174,10 +174,10 @@ GET and `event:write` for PUT, and no scope for POST. The comment's is in
 source: `GroupPermission.scope_map` in
 `src/sentry/issues/endpoints/bases/group.py` has POST and PUT as `event:write`
 or `event:admin`, and GET as `event:read`, `event:write` or `event:admin`. So
-the comment write wants `event:write`, which is what the pack asks for. The
+the comment write wants `event:write`, which is what the connector asks for. The
 same map has DELETE as `event:write` or `event:admin`, though the public page
 lists `event:admin` there: a token with `event:write` can delete an issue, the
-pack never does, and no narrower scope comments and resolves.
+connector never does, and no narrower scope comments and resolves.
 
 ## Not yet checked against Sentry
 
@@ -197,10 +197,10 @@ organization. The live run should check these first:
   send a path-form address on to the organization's own, and the thread's URL
   in an inbox line is that address.
 - The `web_url` a real delivery carries, for an organization on its own domain,
-  for an EU one, and for an alert, is one of the two shapes the pack reads. It
+  for an EU one, and for an alert, is one of the two shapes the connector reads. It
   reads the docs' samples, which show one shape for an issue and the other for
   an alert.
-- A retry from Sentry has another `Request-ID` or the same one. The pack copes
+- A retry from Sentry has another `Request-ID` or the same one. The connector copes
   either way, by the body, and the delivery's answer for a duplicate is the
   core's.
 - The yard answers a delivery inside the one second Sentry gives a webhook:
@@ -215,7 +215,7 @@ organization. The live run should check these first:
 
 ## Files
 
-- `pack.yaml`, `sentry.yaml`: the pack and its declaration.
+- `pack.yaml`, `sentry.yaml`: the connector and its declaration.
 - `sentry/normalize`: POSIX sh and jq, the verified body to the envelope.
 - `sentry/thread`: bash, curl and jq, the thread commands.
 - `testdata/hook/`: the webhook bodies and the envelopes made of them,
@@ -236,9 +236,9 @@ organization. The live run should check these first:
 
 ## Runtimes
 
-`sentry/normalize` wants POSIX sh and jq, as the other source packs do.
+`sentry/normalize` wants POSIX sh and jq, as the other connectors do.
 `sentry/thread` wants bash 3.2 or later, curl and jq. The gate knows no
-language, so this is the pack's word for what its programs need. The test
+language, so this is the connector's word for what its programs need. The test
 wants python3 and yardr besides, for its last parts.
 
 ## Testing
@@ -281,8 +281,8 @@ taken and a map to `review` refused, and the check call and the thread
 commands are made through `yardr` against the stand-in for Sentry: the status
 change, a reply, a reply whose answer was lost and then found by its key and
 not posted again, and the thread read. The token and the signing secret are
-looked for in every file the run leaves. The depot's gate runs `yardr pack
-check` on this directory first.
+looked for in every file the run leaves. The depot's gate runs
+`yardr connector check` on this directory first.
 
 `UPDATE_GOLDEN=1 ./test` writes the goldens again from what the programs print.
 Read the diff before keeping it.

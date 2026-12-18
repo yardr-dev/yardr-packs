@@ -1,6 +1,6 @@
 # Infomaniak Calendar
 
-Infomaniak Calendar as a pack of kind source, for a yard whose crew reads and
+Infomaniak Calendar as a connector of kind `source`, for a yard whose crew reads and
 writes a calendar there. An agent lists the calendars, lists a calendar's events
 in a window, reads one event, and creates and edits timed events without
 inviting anyone. It is the twin of `google-calendar` (in the yardr repository):
@@ -9,10 +9,10 @@ The yard acts as one Infomaniak user, with a token made in the manager and typed
 unseen. Nothing here is compiled into yardr; apply it with:
 
 ```sh
-yardr pack apply /path/to/yardr-packs/infomaniak-calendar
+yardr connector apply /path/to/yardr-packs/infomaniak-calendar
 ```
 
-SETUP.md is the operator's steps. **Nothing in this pack has been tried against
+SETUP.md is the operator's steps. **Nothing in this connector has been tried against
 Infomaniak's service**: there was no account to try it on. "What was checked, and
 what was not" says what the tests hold and what is left for the first live run.
 
@@ -100,15 +100,15 @@ names no parameter for either, and `edit` sends no mail. Delete or move an event
 share a calendar, book a room, set a recurrence, create an all-day event, search,
 page past one answer, or read the address book. The declaration's calls are the
 five above; the yard's source format cannot express a call it does not list, and
-the pack does not change yardr. The tests hold the five as data: no `DELETE`, no
+the connector does not change yardr. The tests hold the five as data: no `DELETE`, no
 `PATCH`, nothing outside `/1/calendar/pim`.
 
 ## Files
 
-- `pack.yaml`: the pack, kind source, and the presets `read`, `create` and
-  `everything`, as the twin has them. A pack applied from a directory takes no
+- `pack.yaml`: the connector, kind source, and the presets `read`, `create` and
+  `everything`, as the twin has them. A connector applied from a directory takes no
   `--preset` grant, so SETUP.md grants each call by its name and the presets only
-  show in `yardr pack show`.
+  show in `yardr connector show`.
 - `infomaniak-calendar.yaml`: the declaration, and the record of what was read and
   when.
 - `infomaniak-calendar/build-edit`: the program `edit` names.
@@ -119,13 +119,13 @@ the pack does not change yardr. The tests hold the five as data: no `DELETE`, no
 
 `edit` runs `infomaniak-calendar/build-edit` as the yard's user, with `bash`,
 `curl` and `jq` on the daemon's `PATH`. The token reaches curl as a config line on
-its stdin, never in an argument. Nothing else in the pack is a program: the other
+its stdin, never in an argument. Nothing else in the connector is a program: the other
 four calls are declared requests, which the yard makes itself.
 
 ## Testing
 
 `./test` needs `jq`, `curl`, `python3` and `yardr`, no network and no secret, and
-takes a few seconds. The gate runs it beside `yardr pack check`.
+takes a few seconds. The gate runs it beside `yardr connector check`.
 
 - `build`: `build-edit` by itself against a stand-in for the service on a
   loopback port (`testdata/standin.py`), one `testdata/build/*.case` each: the
@@ -164,7 +164,7 @@ Checked offline, by `./test` and the gate:
 - the grants SETUP.md teaches, the check call, and `source check` finding
   `edit`'s program;
 - the cards SETUP.md names, in a scratch yard on 10 December 2026 (yardr build
-  `f9f0da1241e5`), with the pack applied from a clean checkout. The setup ask
+  `f9f0da1241e5`), with the connector applied from a clean checkout. The setup ask
   this line recorded on 1 December 2026 (build `0bf7e9c50b19`) was removed from
   yardr in 350c10aa3 (yardr-9626), and the card is now a run ask,
   `connector setup infomaniak-calendar --crew yardmaster --preset <preset>
@@ -175,13 +175,13 @@ Checked offline, by `./test` and the gate:
   operator it is refused ("needs no approval: run it yourself"). The card is
   refused once the checkout holds an uncommitted file, a new one included, or
   is at another commit than the apply was made at, a commit that changes
-  another pack's directory included, and taken again when the pack is applied
+  another connector's directory included, and taken again when the connector is applied
   again in a terminal, its own files unchanged. A secret card for the token,
   `--secret infomaniak-calendar`, is taken. Once a token stands, `--account
   new` is refused ("already has an account") and `--account keep` is taken,
-  as tried with the declaration pointed at the pack's stand-in on a loopback
+  as tried with the declaration pointed at the connector's stand-in on a loopback
   port. `yardr source grant` is still
-  refused a `--preset` for a pack applied from a directory ("no embedded
+  refused a `--preset` for a connector applied from a directory ("no embedded
   connector declares it, so no preset names its calls"). A card for `--run
   "source grant infomaniak-calendar read --group reviewers"` is taken. No card
   was answered: an answer is typed at a terminal, and no call was made to
@@ -191,7 +191,7 @@ The fixtures in `testdata/answers` are shaped after that client's code and tests
 and are **not recorded from the service**. The client shows the fields it reads and
 sends, so those are in them; what it does not show is made up where a test needs a
 value (an alarm's members, the answer of a POST and of a PUT, the shape of an
-error). The test therefore holds the pack to the client's reading of the service,
+error). The test therefore holds the connector to the client's reading of the service,
 not to the service.
 
 Not tried, and what to look at in the first live run with a token, in the order
@@ -204,7 +204,7 @@ of what would break most:
 - **Times.** That `from` and `to` as `YYYY-MM-DD HH:MM:SS` are read in the profile
   timezone as the client's README says, and that a created event shows at the time
   and in the zone given. Whether the service would take an RFC 3339 value, which
-  would let the pack take the twin's form.
+  would let the connector take the twin's form.
 - **The shapes.** Calendar ids (the client's delete handles one that is a number or a
   text; the pattern takes both, with a digit in it), the fields of an event, what `calendars`
   answers beyond `id`, `name` and `default`, whether `location` is taken on a create
@@ -221,7 +221,7 @@ of what would break most:
   10 November 2026); the manager's contents require a login. The MCP server's
   README names `.../accounts/token/list` instead, which was not reachable without
   signing in.
-- **The limit.** 60 requests a minute is the figure of the proposal these packs come
+- **The limit.** 60 requests a minute is the figure of the proposal these connectors come
   from, which read it in the developer portal; the portal needs a script to show its
   pages, and was not read again here.
 

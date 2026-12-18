@@ -1,6 +1,6 @@
 # Setting up Snowflake
 
-The pack wires a Snowflake account into the yard as the declared source
+The connector wires a Snowflake account into the yard as the declared source
 `snowflake`. An agent may run a SELECT and read its first page of rows, list
 the databases, schemas and tables, and read a statement back by its handle.
 One call, kept apart, runs any other statement. Snowflake sends nothing in, so
@@ -14,15 +14,15 @@ Snowflake is the bound. Make the user for the yard alone, and give its role the
 databases the yard should read and no others. Nobody is asked before a call is
 made; the grant is the permission.
 
-This file uses the names of the trial account the pack was proved on: the user
+This file uses the names of the trial account the connector was proved on: the user
 `YARDR`, the role `YARDR_READ`, the warehouse `YARDR_WH` (a small one that step 2
 makes), the shared database `SNOWFLAKE_SAMPLE_DATA` and the key file
 `~/.yardr/keys/snowflake_rsa_key.p8`. Change them where yours differ.
 
-You need a Snowflake account and `ACCOUNTADMIN` on it for step 2. The pack's
+You need a Snowflake account and `ACCOUNTADMIN` on it for step 2. The connector's
 mint needs `openssl` and `jq` on the yard's machine. Commands below call the
-pack's directory (the `snowflake` directory of the yardr-packs checkout)
-`<pack dir>`.
+connector's directory (the `snowflake` directory of the yardr-packs checkout)
+`<connector dir>`.
 
 1. **The key pair, on the yard's machine.** Snowflake takes a key-pair login:
    the yard signs a short-lived token with the user's private key, and
@@ -99,9 +99,9 @@ pack's directory (the `snowflake` directory of the yardr-packs checkout)
    in the same way, with a 401 and `JWT token is invalid`, whichever of them is
    missing, so this check is how you tell.
 
-3. **The pack and the account's address.** Apply the pack as the operator:
+3. **The connector and the account's address.** Apply the connector as the operator:
    ```sh
-   yardr pack apply <pack dir>
+   yardr connector apply <connector dir>
    ```
    The declaration it installs gives the source a placeholder address,
    `https://example.snowflakecomputing.com`. A source's credential goes only to
@@ -118,10 +118,10 @@ pack's directory (the `snowflake` directory of the yardr-packs checkout)
    program it names is found, and add the copy to the yard. The copy is ignored
    by git.
    ```sh
-   sed 's|^base: .*|base: https://<account identifier>.snowflakecomputing.com|' <pack dir>/snowflake.yaml > <pack dir>/snowflake.local.yaml
+   sed 's|^base: .*|base: https://<account identifier>.snowflakecomputing.com|' <connector dir>/snowflake.yaml > <connector dir>/snowflake.local.yaml
    ```
    ```sh
-   yardr source add <pack dir>/snowflake.local.yaml
+   yardr source add <connector dir>/snowflake.local.yaml
    ```
    ```sh
    yardr source show snowflake
@@ -137,7 +137,7 @@ pack's directory (the `snowflake` directory of the yardr-packs checkout)
    way you gave it there (the mint turns it into what Snowflake wants in a
    token: capitals, and no region on a locator); `SNOWFLAKE_USER`, the user's
    name, `YARDR`; and `SNOWFLAKE_KEY_FILE`, the key's whole path, with no `~`
-   since nothing expands it. The pack's `snowflake/mint` signs a token from the
+   since nothing expands it. The connector's `snowflake/mint` signs a token from the
    key at that path, once an hour. The key itself is not a variable and is in
    no file the yard writes. The three names go in the source's env file, mode
    0600, which `yardr source key` writes from lines on its standard input:
@@ -158,8 +158,8 @@ pack's directory (the `snowflake` directory of the yardr-packs checkout)
 5. **Who may call what.** The reads are granted by `read`, which covers
    `query`, `databases`, `schemas`, `tables` and `status`. `execute` is the one
    call that changes anything and is granted by its name alone, to each group or
-   crew member that needs it. `yardr pack show snowflake` prints the two presets
-   the pack suggests, `read` and `write`, and a pack applied from a directory
+   crew member that needs it. `yardr connector show snowflake` prints the two presets
+   the connector suggests, `read` and `write`, and a connector applied from a directory
    takes them by name, as these lines give them:
    ```sh
    yardr source grant snowflake read --crew yardmaster
@@ -195,25 +195,25 @@ pack's directory (the `snowflake` directory of the yardr-packs checkout)
    ```sh
    yardr call snowflake status handle=<the statementHandle of the answer>
    ```
-   To see the whole pack work against the account without touching your yard,
-   run `live-check` of the pack's directory. It makes a scratch yard of its own,
+   To see the whole connector work against the account without touching your yard,
+   run `live-check` of the connector's directory. It makes a scratch yard of its own,
    gives it the three names of step 4, and reads: the databases, the schemas and
    tables of the sample data, a SELECT, its status, and the same SELECT as an
    async statement. It makes only SELECTs and SHOWs, prints counts and column
    names and no row, and removes the scratch yard. A user other than `YARDR`, or
    a key file other than step 1's, follows as the next arguments:
    ```sh
-   <pack dir>/live-check <account identifier>
+   <connector dir>/live-check <account identifier>
    ```
 
-7. **Updating the pack, and a key that changes.** A pack applied again replaces
+7. **Updating the connector, and a key that changes.** A connector applied again replaces
    the source's declaration whole, and the placeholder address comes back with
    it. Your env file and the grants stay. After pulling the checkout, read what
    would change:
    ```sh
-   yardr pack check <pack dir>
+   yardr connector check <connector dir>
    ```
-   If you apply the pack, the plan lists the address as `base: <your address> ->
+   If you apply the connector, the plan lists the address as `base: <your address> ->
    https://example.snowflakecomputing.com`. That line is how you notice. Until
    you add your copy again, the credential is held back from the placeholder,
    and `yardr source check snowflake` says so. The shorter way skips the apply:

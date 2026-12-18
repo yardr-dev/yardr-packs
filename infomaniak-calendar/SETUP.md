@@ -1,17 +1,17 @@
 # Setting up Infomaniak Calendar
 
-The pack wires Infomaniak Calendar into the yard as the declared source
+The connector wires Infomaniak Calendar into the yard as the declared source
 `infomaniak-calendar`: the calendars listed, a calendar's events listed in a
 window and read, and timed events created and edited without inviting anyone.
 Each call goes out with a token you make in Infomaniak's manager and type
 unseen, so nothing is minted and no new copy of a secret is stored beyond the
 one file only you can read. It is the twin of `google-calendar`, with that
-pack's call names and arguments where the service has a counterpart; README.md
+connector's call names and arguments where the service has a counterpart; README.md
 says where it has none, and what was and was not tried against the live
 service (nothing was).
 
 Every crew member granted a call acts as the one Infomaniak user the token was
-made for. The token can do more than the pack's five calls, whatever the
+made for. The token can do more than the connector's five calls, whatever the
 yard grants: make it for a user whose calendars the yard may touch.
 
 1. **The token, in Infomaniak's manager.** Log in to the manager, open the
@@ -27,22 +27,22 @@ yard grants: make it for a user whose calendars the yard may touch.
      a year unused, and is revoked from the same list.
    - The manager asks for your account password, then shows the token once.
      Copy it for step 3 or 4. It goes in no file, note or message.
-2. **Apply the pack.** As the operator, in a terminal, from the yardr-packs
+2. **Apply the connector.** As the operator, in a terminal, from the yardr-packs
    checkout with nothing uncommitted in it. The setup card of step 3 is refused
-   for a pack applied from a directory with an uncommitted change (a new file
+   for a connector applied from a directory with an uncommitted change (a new file
    counts) or at another commit than the apply was made at, and any commit of
    the repository moves that, so ask for the card before the checkout moves on.
-   The apply shows the plan, the digest and the one program the pack runs as
+   The apply shows the plan, the digest and the one program the connector runs as
    you, `infomaniak-calendar/build-edit`, which needs `curl` and `jq`, and asks:
-   Commands below call the pack's directory (the `infomaniak-calendar`
-   directory of the yardr-packs checkout) `<pack dir>`.
+   Commands below call the connector's directory (the `infomaniak-calendar`
+   directory of the yardr-packs checkout) `<connector dir>`.
    ```sh
-   yardr pack apply <pack dir>
-   # applied pack infomaniak-calendar to the yard: 1 created, 0 changed, 0 unchanged
+   yardr connector apply <connector dir>
+   # applied connector infomaniak-calendar to the yard: 1 created, 0 changed, 0 unchanged
    # source infomaniak-calendar is declared: 5 calls under https://api.infomaniak.com (yardr source show infomaniak-calendar)
    ```
 3. **The setup card, and the token.** Two cards, each asked by a crew member.
-   The first sets the pack up and grants a preset: the card shows the
+   The first sets the connector up and grants a preset: the card shows the
    declaration and `build-edit` whole, as the apply does, names where the calls
    go, `https://api.infomaniak.com`, says that no account is set, and says what
    the preset grants. The preset is in the command, one of the three step 5
@@ -55,7 +55,7 @@ yard grants: make it for a user whose calendars the yard may touch.
    R: connector setup infomaniak-calendar --crew yardmaster --preset read --account new
    ASK
    ```
-   On approval the yard applies the pack and grants the preset. It sets no
+   On approval the yard applies the connector and grants the preset. It sets no
    token: `--account new` leaves that to the second card, a secret card, which
    the operator answers at a terminal with `yardr bead answer <bead> <ask>
    --secret`. That reads the token as it is typed, unseen. The yard's server
@@ -80,13 +80,13 @@ yard grants: make it for a user whose calendars the yard may touch.
    The yard sends the token to the host it was given for and to no other: a
    copy of the declaration that names another base is refused before anything
    is sent, until the token is given again.
-5. **The grants.** A pack of kind source asks none at import, so what a crew
+5. **The grants.** A connector of kind `source` asks none at import, so what a crew
    member may call is granted afterwards, on the card of step 3 or by hand.
-   `yardr pack show infomaniak-calendar` prints the sets the pack suggests, the
+   `yardr connector show infomaniak-calendar` prints the sets the connector suggests, the
    three presets the card takes as its `--preset`: `read`, the three read calls
    (`calendars`, `events` and `event`, and any read call the source is later
    given); `create`, those and `create`; `everything`, those and `edit`.
-   `yardr source grant` takes no `--preset` for a pack applied from a directory
+   `yardr source grant` takes no `--preset` for a connector applied from a directory
    (yardr answers "no embedded connector declares it, so no preset names its
    calls"), so by hand each call is granted by its own name, and the operator
    types them:
@@ -158,5 +158,5 @@ What is not there, on purpose: inviting anyone (no attendees, and
 recurrence (an edit refuses an event that recurs, and the times of an all-day
 one); booking a room; the address book; searching or paging an events list;
 the kMeet meeting call; the CalDAV fallback at `sync.infomaniak.com`; and any
-call the pack does not list. The yard's source format cannot express what is not
-listed, and the pack does not change yardr.
+call the connector does not list. The yard's source format cannot express what is not
+listed, and the connector does not change yardr.

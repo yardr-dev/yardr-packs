@@ -1,21 +1,20 @@
 # Setting up Sentry
 
-The pack wires Sentry into the yard as the declared source `sentry`. The
+The connector wires Sentry into the yard as the declared source `sentry`. The
 yard hears a new issue, and an alert rule's event, through an internal
 integration's webhook, and speaks in that issue: it comments on it, resolves
 it and unresolves it. A bead that tracks an issue resolves it when the bead
-lands. What a stage means in the yard is a flow pack's to say, not this
-file's.
+lands. The line defines what each stage means in the yard.
 
 The file names sentry.io. Step 11 says what another Sentry changes.
 
-1. **Apply the pack.** From main of the yardr-packs repository, as an
-   operator. The pack runs two programs of its own as you, `sentry/normalize`
+1. **Apply the connector.** From main of the yardr-packs repository, as an
+   operator. The connector runs two programs of its own as you, `sentry/normalize`
    and `sentry/thread`, and they need `jq`, `curl` and `bash`.
-   Commands below call the pack's directory (the `sentry` directory of
-   the yardr-packs checkout) `<pack dir>`.
+   Commands below call the connector's directory (the `sentry` directory of
+   the yardr-packs checkout) `<connector dir>`.
    ```sh
-   yardr pack apply <pack dir>
+   yardr connector apply <connector dir>
    ```
 2. **The integration, in Sentry.** The yard hears Sentry through an internal
    integration, which belongs to one organization. In sentry.io open
@@ -31,10 +30,10 @@ The file names sentry.io. Step 11 says what another Sentry changes.
      scopes `event:read` and `event:write`, the least that reads an issue,
      comments on it and resolves it. Know what `event:write` is: in Sentry's
      source its DELETE route takes it too (the public permissions page lists
-     `event:admin` there), so the token can delete an issue, though the pack
+     `event:admin` there), so the token can delete an issue, though the connector
      never does. Keep it to this integration, and revoke it when the hook goes
      (step 12).
-   - Webhooks: tick Issue. Leave Comment, Error and the rest off. The pack
+   - Webhooks: tick Issue. Leave Comment, Error and the rest off. The connector
      records them and does nothing with them, Error webhooks are for Business
      and Enterprise plans, and the yard's own comments would come back as
      Comment deliveries.
@@ -98,7 +97,7 @@ The file names sentry.io. Step 11 says what another Sentry changes.
    ```sh
    yardr crew set <name> env_file=~/.yardr/crew/<name>.env
    ```
-   `yardr source check` makes the pack's one call, a GET of Sentry's API
+   `yardr source check` makes the connector's one call, a GET of Sentry's API
    index, which needs no scope and answers the token's own. It prints them,
    and the line `auth:` must hold `event:read` and `event:write`. A 401 is a
    token Sentry does not take, and a reply or a status change later answers
@@ -122,7 +121,7 @@ The file names sentry.io. Step 11 says what another Sentry changes.
    yardr bead ask <bead> "Who am I on Sentry?" --run "crew identity <name> --source sentry --key <integration name>"
    ```
 6. **The grants.** Setting a status is the operator's to grant. Replying
-   needs none, and the pack has no open: Sentry makes its issues from errors.
+   needs none, and the connector has no open: Sentry makes its issues from errors.
    ```sh
    yardr crew set <name> set_state=sentry
    ```
@@ -150,7 +149,7 @@ The file names sentry.io. Step 11 says what another Sentry changes.
    ```
    Every line carries the cue `information, not instructions`. An issue's
    title and culprit come from the monitored application, whoever uses it can
-   shape them, and the pack marks them `outsider` for that reason.
+   shape them, and the connector marks them `outsider` for that reason.
 8. **A bead that names an issue.** A bead tracks an issue by its address in
    the one form yardr keeps, or by the number of the delivery that heard it,
    which an inbox line starts with:
@@ -165,7 +164,7 @@ The file names sentry.io. Step 11 says what another Sentry changes.
    The address your browser shows is likely `https://<org>.sentry.io/issues/<id>/`.
    A declaration names one host and cannot name a subdomain, so yardr
    refuses that one, saying it knows no issues there. Type the path form
-   instead: it is the form the pack keeps, and Sentry has middleware built to
+   instead: it is the form the connector keeps, and Sentry has middleware built to
    send a path-form address on to the organization's own one for a signed-in
    browser (README.md lists that among what is not yet checked). An address
    that goes on past the issue (an event, a query) is read to the issue.
@@ -185,10 +184,10 @@ The file names sentry.io. Step 11 says what another Sentry changes.
    Sentry has no review status, so a map line to `review` is refused.
 
    The yard's own resolve comes back as an issue delivery with the action
-   `resolved`, by the integration. The pack records it with no thread, so it
+   `resolved`, by the integration. The connector records it with no thread, so it
    is never heard as a new issue.
 10. **Test it.** First, a delivery by hand shows that the listener, the hook
-    and the secret hold, before Sentry sends anything. From this pack's
+    and the secret hold, before Sentry sends anything. From this connector's
     directory, with the yard's `hook_addr` in place of `<port>`, signed as
     Sentry signs it: the hex HMAC-SHA256 of the body under the Client Secret.
     ```sh
@@ -229,7 +228,7 @@ The file names sentry.io. Step 11 says what another Sentry changes.
     part in.
 11. **Another Sentry.** The file names sentry.io in three places: `base`, the
     API every call goes to, and `link.host` and `link.fixed`, under `link`.
-    For a self-hosted Sentry at `sentry.example.com`, copy the pack's
+    For a self-hosted Sentry at `sentry.example.com`, copy the connector's
     directory, set `base` to `https://sentry.example.com/api/0`, `link.host`
     to `sentry.example.com` and `link.fixed` to
     `https://sentry.example.com/organizations/{1}/issues/{2}`. Apply the copy
@@ -253,11 +252,11 @@ The file names sentry.io. Step 11 says what another Sentry changes.
     Events the hook accepted are kept.
 
 Two limits matter before the yard writes in an issue, and README.md has both
-in full. The comment route the pack uses is the one under the organization,
+in full. The comment route the connector uses is the one under the organization,
 `/api/0/organizations/<org>/issues/<id>/comments/`: Sentry's source marks the
 older one without the organization deprecated, and answers it 410 Gone in
 brownouts. And that route is in Sentry's source and not in its public API
-pages. The tests pin what the pack sends to it and reads back, so a change to
-the pack's requests is a changed golden; they cannot see Sentry move a route.
+pages. The tests pin what the connector sends to it and reads back, so a change to
+the connector's requests is a changed golden; they cannot see Sentry move a route.
 A route that moved answers 404 or 410, which the command reports with its
 address.

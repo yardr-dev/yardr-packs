@@ -1,24 +1,24 @@
 # Setting up GitLab
 
-The pack wires GitLab into the yard as the declared source `gitlab`. The
+The connector wires GitLab into the yard as the declared source `gitlab`. The
 yard hears a project's issues, merge requests and comments through a
 webhook, and answers in those threads: it replies, opens an issue, and
-closes or reopens an issue or a merge request. What a stage means in
-GitLab is a flow pack's to say, not this file's.
+closes or reopens an issue or a merge request. The line defines what
+each stage means in GitLab.
 
-The pack also reads a merge request and its CI back, which the daemon
+The connector also reads a merge request and its CI back, which the daemon
 uses to judge a run against the head of the merge request and to read CI
 as state for a train, and it declares reads an agent makes with `yardr
 call`. The file names gitlab.com. Step 11 says what a self-managed
 instance changes.
 
-1. **Apply the pack.** From main of the yardr-packs repository, as an
-   operator. The pack runs two programs of its own as you, `gitlab/normalize`
+1. **Apply the connector.** From main of the yardr-packs repository, as an
+   operator. The connector runs two programs of its own as you, `gitlab/normalize`
    and `gitlab/thread`, and they need `jq`, `curl` and `bash`.
-   Commands below call the pack's directory (the `gitlab` directory of
-   the yardr-packs checkout) `<pack dir>`.
+   Commands below call the connector's directory (the `gitlab` directory of
+   the yardr-packs checkout) `<connector dir>`.
    ```sh
-   yardr pack apply <pack dir>
+   yardr connector apply <connector dir>
    ```
 2. **The hook and its secret.** GitLab sends the secret back in the
    `X-Gitlab-Token` header of every delivery, and the hook compares it as
@@ -65,7 +65,7 @@ instance changes.
    should not hear what only members may read.
 
    GitLab also offers a signing token and calls the secret token weaker.
-   This pack checks the secret token, which every GitLab version sends. It
+   This connector checks the secret token, which every GitLab version sends. It
    takes project webhooks. A group webhook sends the same bodies, but
    nothing here has run against one.
 4. **The yard's token.** The yard acts in GitLab as one account. From that
@@ -120,7 +120,7 @@ instance changes.
    yardr bead ask <bead> "Who am I on GitLab?" --run "crew identity <name> --source gitlab --key <username>"
    ```
    A username is kept lowercase, however it was typed.
-6. **Who is heard.** The pack hears by identity. A delivery is kept when its
+6. **Who is heard.** The connector hears by identity. A delivery is kept when its
    sender is a user of the yard, and step 2's `--unknown` word says what
    happens to anyone else. Map each person by their GitLab username. The
    same key is whom the yard assigns an issue to when it opens one for them:
@@ -172,15 +172,15 @@ instance changes.
    as it does for a comment. A pipeline that ran as the yard's account is
    never an event, so the `pr` and `ci` reads are what cover the yard's own
    merge requests.
-9. **What an agent may ask.** The pack declares reads of GitLab, which an
+9. **What an agent may ask.** The connector declares reads of GitLab, which an
    agent makes with `yardr call gitlab <call>`: `project`, `merge_request`,
    `pipelines`, `issues`, `issue` and `user`. `yardr call --list` shows what
    a caller may call, and README.md has each call's parameters. No call is
    granted until you grant it, and each reads as the account of the token, so
-   a grant lets that crew member read everything the account may. `yardr
-   pack show gitlab` prints the pack's suggestion, one preset, `read`.
-   yardr's `--preset` names the presets of the packs inside its binary and not
-   those of a pack applied from a directory, so the grant is by name: `read`
+   a grant lets that crew member read everything the account may.
+   `yardr connector show gitlab` prints the one suggested preset, `read`.
+   yardr's `--preset` names the presets of the connectors inside its binary and not
+   those of a connector applied from a directory, so the grant is by name: `read`
    is every read call of the source, one a later file adds included. Grant
    it to those who need it:
    ```sh
@@ -237,7 +237,7 @@ instance changes.
     yardr call gitlab merge_request project=<group>/<project> iid=<n>
     ```
 11. **A self-managed instance.** The file names gitlab.com in four places. For
-    an instance at `gitlab.example.com`, copy the pack's directory, set
+    an instance at `gitlab.example.com`, copy the connector's directory, set
     `base` to `https://gitlab.example.com/api/v4`, `link.host` to
     `gitlab.example.com`, and the two `fixed` templates under `link` to the
     same host. Apply the copy instead. A second instance is a second copy

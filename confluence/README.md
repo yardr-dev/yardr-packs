@@ -8,16 +8,16 @@ attached files, and names an author from an account id. It writes in two ways
 and no other: `create` makes a page under a parent page, and `update` replaces
 one page's title and body at the version after the one the caller read. Nothing
 is deleted or moved. A page and a comment come back in Confluence's storage
-format, and the pack turns nothing into text and nothing into storage format. An
-attached file comes back as its metadata with a download link, and the pack
+format, and the connector turns nothing into text and nothing into storage format. An
+attached file comes back as its metadata with a download link, and the connector
 fetches no file.
 Nothing here is compiled into yardr; apply it with:
 
 ```sh
-yardr pack apply /path/to/yardr-packs/confluence
+yardr connector apply /path/to/yardr-packs/confluence
 ```
 
-SETUP.md is the operator's steps. The `jira` pack, beside this one, is the
+SETUP.md is the operator's steps. The `jira` connector, beside this one, is the
 pattern for the login and for the site's address, and this file says where
 Confluence differs.
 
@@ -240,7 +240,7 @@ What is behind the table:
 **The login.** Atlassian takes an API token as HTTP Basic, the base64 of
 `email:token`. A call's header takes one `{credential}`, so the email and the
 token are two mint inputs and `confluence/mint` makes the one value
-(`CONFLUENCE_AUTH`). It is `jira/mint` with this pack's names. The email is no
+(`CONFLUENCE_AUTH`). It is `jira/mint` with this connector's names. The email is no
 secret and is asked in the clear. The two live in this source's own env file; the
 `jira` source has another and is given the same two values again, so the yard has
 two sources and one login. A token that is replaced is given to each.
@@ -252,7 +252,7 @@ with the scopes above: the seven read scopes, and `write:page:confluence` if the
 yard writes. A token without scopes, which an ordinary account can make, serves
 both apps and can do everything the account can, writing included, so with one
 the account's space permissions are the only limit on `create` and `update`. The
-pack's mint takes either, and SETUP.md says which goes where. A scope is fixed
+connector's mint takes either, and SETUP.md says which goes where. A scope is fixed
 when a token is made and Atlassian answers a missing one with a 401, so a token
 made before a call was added is made again with that call's scope before the call
 works: `read:comment:confluence` and `read:attachment:confluence` for
@@ -264,7 +264,7 @@ first `create` does.
 **The address.** Confluence is per site, so the declaration ships a placeholder
 as its `base`, with a template beside it for each of the two addresses Atlassian
 calls. SETUP.md has the operator give one on a card or in a terminal and copy
-nothing, and what is given is a setting of the source, so it survives a pack
+nothing, and what is given is a setting of the source, so it survives a connector
 applied again. The three, each replacing the other two:
 
 - `base`, the default: `https://example.atlassian.net/wiki`, a placeholder. The
@@ -286,14 +286,14 @@ after it for a site, so a key given for another site (or for a host) is held bac
 until it is given again: SETUP.md puts the address before the key. That holding
 back is yardr's, and its own tests prove it; the test here pins the addresses and
 the flow. A copy of the declaration added with `yardr source add`, which an earlier
-SETUP.md had a token with scopes make, is replaced by a pack applied again and the
+SETUP.md had a token with scopes make, is replaced by a connector applied again and the
 placeholder comes back; the test pins that, and SETUP.md step 6 says how to move
-over. Unlike `jira`, this pack needs no command of its own to refuse to send
+over. Unlike `jira`, this connector needs no command of its own to refuse to send
 there, since all its calls are declared and the yard holds them.
 
 ## Files
 
-- `pack.yaml`, `confluence.yaml`: the pack, with the `read`, `create` and
+- `pack.yaml`, `confluence.yaml`: the connector, with the `read`, `create` and
   `update` presets, and the declaration.
 - `confluence/mint`: sh and jq, the Basic credential from the email and the
   token. It prints a fixed line on failure, since jq's own errors quote the value.
@@ -309,9 +309,9 @@ there, since all its calls are declared and the yard holds them.
 
 `confluence/mint` needs `sh` and `jq` 1.6 or later. The test needs those, and
 `python3` and `yardr`, and fails without them, since a skipped test would leave
-the requests unpinned. The pack is written for pack API 3 (`api: 3` in
+the requests unpinned. The connector is written for API 3 (`api: 3` in
 `pack.yaml`), because `children`'s `kind` has a default and is in a path,
-which API 3 added. A yardr that reads less refuses the pack with `upgrade yardr`,
+which API 3 added. A yardr that reads less refuses the connector with `upgrade yardr`,
 not with a complaint about the path.
 
 ## Testing
@@ -321,7 +321,7 @@ not with a complaint about the path.
 ```
 
 in this directory, about five seconds, no network and no secret. The gate
-(`.yardr/test`) runs `yardr pack check` first.
+(`.yardr/test`) runs `yardr connector check` first.
 
 - `mint`: the value, the expiry, what it says when an input is missing or empty,
   and that the token is in no argument of anything it runs.
@@ -329,7 +329,7 @@ in this directory, about five seconds, no network and no secret. The gate
   that it has its `base_template` and its `path_template`, that the nine reads are
   each a GET, that the only updates are `create` (POST) and `update` (PUT), that no
   title or body is logged, and that the ids and `version` are.
-- the real yardr in a scratch yard with its own home, the pack applied, and a copy
+- the real yardr in a scratch yard with its own home, the connector applied, and a copy
   of the declaration aimed at the stand-in on a loopback port, which the credential
   reaches as the right Basic value: the check call; a `.case` for each call, with
   its first page and its next, its default and its given parameters (`children`
@@ -361,7 +361,7 @@ in this directory, about five seconds, no network and no secret. The gate
   the names of the title and the body), that a page's body and title are in no
   file of the yard's home and its body in no output though Confluence's answer
   carries it, and that a grant of `read` gives a crew member neither write while
-  `create` and `update` are granted by their names and stand across a pack applied
+  `create` and `update` are granted by their names and stand across a connector applied
   again. Five mutations of the declaration (a title logged, the body selected into
   the answer, a parent sent, a draft status sent, the version taken from the id)
   were each caught when the test was written.
@@ -371,17 +371,17 @@ in this directory, about five seconds, no network and no secret. The gate
   copy has its scheme and host replaced by the stand-in's and keeps its path, and
   `testdata/gateway.requests.golden` holds the requests with the cloud id in the
   path. A template that made another path, or none, is a changed golden.
-- a pack applied again over an edited address: the plan names the address it
+- a connector applied again over an edited address: the plan names the address it
   takes away, the shipped address returns, and the env file and a grant stand.
 - a host given with `yardr source set confluence host=` (SETUP.md step 2): it
   makes `https://<host>/wiki`, which `source show` names first; it stands across
-  a pack applied again, with the env file; it stands over a copy added after it,
+  a connector applied again, with the env file; it stands over a copy added after it,
   so that `host=` clears it and the copy's address is the one in use. No call
   goes through it here: the template is https and the stand-in is plain http.
 - a site given with `site=` (SETUP.md step 2), the same ways: it makes the
   gateway's address with the cloud id in it, using the cloud id that SETUP.md
   gives as its example, so that the example is held to what the template makes;
-  it stands across a pack applied again and over a copy added after it; a host
+  it stands across a connector applied again and over a copy added after it; a host
   given after it takes its place and a site after a host takes it back; and
   `site=` with nothing after it gives the copy's address back. That a key given
   for one site is held back from another is the core's, and is not run here.
@@ -429,7 +429,7 @@ the 404 and the shape of an answer are the description's.
 
 Tried on 22 November 2026 for `base_template`, in a scratch yard with yardr build
 6906121f7ad1: `yardr source set confluence host=<host>` makes `https://<host>/wiki`;
-a pack applied again keeps it; a host with a path or a scheme is refused; a copy
+a connector applied again keeps it; a host with a path or a scheme is refused; a copy
 with the gateway's base added over a host that is set still calls the host, until
 `host=` clears it; and a crew member's card for the same command is accepted and
 shows the address now and the one it sets. Approving a card needs a person at a
@@ -438,11 +438,11 @@ terminal, so none was approved, and no call went through a host.
 Tried on 24 November 2026 for `path_template`, in scratch yards with yardr build
 80fc32ad6228: `yardr source set confluence site=<cloud id>` makes
 `https://api.atlassian.com/ex/confluence/<cloud id>/wiki`, which `source show`
-names first with `(site <cloud id>)`; a pack applied again keeps it; `host=` and
+names first with `(site <cloud id>)`; a connector applied again keeps it; `host=` and
 `site=` replace each other, and `site=` with nothing after it is the placeholder;
 a site with a slash, a space, `..`, a scheme, a `?` or a `#` is refused in the
-words of the check; on the version of this pack before the template `site=` was
-refused, since the declaration named none; a pack applied over a copy made as
+words of the check; on the version of this connector before the template `site=` was
+refused, since the declaration named none; a connector applied over a copy made as
 SETUP.md step 2 used to say plans `base: <the copy's address> ->
 https://example.atlassian.net/wiki` and `path_template: (none) ->
 https://api.atlassian.com/ex/confluence/{site}/wiki`; and a user's card for the
@@ -478,7 +478,7 @@ login or without. The scope picker needs a login and was not opened, so the scop
 is the description's and not the picker's.
 
 Not checked with a credential against a site of our own, because a person has to
-make one (a free Atlassian Cloud site serves this pack and the Jira one). The
+make one (a free Atlassian Cloud site serves this connector and the Jira one). The
 live proof is a later bead. It should settle:
 
 - that a token with scopes is accepted as Basic at the gateway, as Atlassian's
@@ -496,7 +496,7 @@ live proof is a later bead. It should settle:
   without, and the cases' answers are made like the page's. The live proof needs a
   node of each kind that has children;
 - a very long page, and a space with thousands of children;
-- an inline comment. The public site had none, so what the pack says of
+- an inline comment. The public site had none, so what the connector says of
   `resolutionStatus` and `properties` on one is the description's, and the
   fixtures of `comments` and `replies` with `kind=inline` are made from it. The
   live proof needs a page with an inline comment and a reply to it;

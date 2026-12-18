@@ -1,6 +1,6 @@
 # Setting up Microsoft
 
-The pack wires SharePoint and OneDrive into the yard as the declared
+The connector wires SharePoint and OneDrive into the yard as the declared
 source `microsoft`. An agent lists a tenant's sites, a site's document
 libraries, and the folders and files of a library, reads one item's
 metadata and its link, downloads one item's file, and searches
@@ -21,7 +21,7 @@ in mind.
 The steps are for whoever runs Microsoft 365 for the team. They follow
 Microsoft's Graph and Entra documentation as of 2 November 2026 (24
 November 2026 for the download, `content`), and none was run against a
-tenant when the pack was written.
+tenant when the connector was written.
 
 Which application permission? Each is added in step 3, and each gives
 the app what Microsoft's own words say:
@@ -50,7 +50,7 @@ The download, `content`, needs no permission the list above lacks:
 Microsoft's page for it marks Files.Read.All least privileged for an
 application, with Sites.Read.All among the permissions above it. The
 conversion Graph offers beside it (`content?format=pdf`) is not a call of
-this pack, and the permission is the first reason. Microsoft's page for
+this connector, and the permission is the first reason. Microsoft's page for
 it marks Files.ReadWrite.All least privileged for an application, which is
 wider than Files.Read.All and can write as well as read. The second is the
 size: "The maximum size limit for files to use format conversion is 2 MB".
@@ -68,7 +68,7 @@ permission first, and the call would come after.
    Value at once, since the page never shows it again, and not the
    Secret ID beside it. Microsoft's own page says a client secret
    "should not be used" in production and prefers a certificate or a
-   federated credential. This pack takes a secret, and a certificate
+   federated credential. This connector takes a secret, and a certificate
    mint would be a later bead. Put the expiry date in a calendar,
    because on that day every call fails with AADSTS7000222 until step 7
    is done again with a new secret.
@@ -113,10 +113,10 @@ permission first, and the call would come after.
    instructions or the grant's context, since the declaration cannot
    hold it. Search finds shared content only. A file only its owner's
    OneDrive holds privately is not found.
-6. **Apply the pack.** As the operator, from main of a checkout of the
+6. **Apply the connector.** As the operator, from main of a checkout of the
    yardr-packs repository:
    ```sh
-   yardr pack apply <checkout>/microsoft
+   yardr connector apply <checkout>/microsoft
    ```
 7. **Give the yard the three values.** The tenant (the Directory ID or
    a domain such as `contoso.onmicrosoft.com`), the Application ID and
@@ -130,7 +130,7 @@ permission first, and the call would come after.
    ```sh
    yardr bead ask <bead> "Give the yard its Microsoft app?" --secret microsoft --context "The tenant ID, the app's client ID and a client secret's Value, from the app registration in the Entra admin center."
    ```
-   The values reach `microsoft-mint`, the program the pack brings, on
+   The values reach `microsoft-mint`, the program the connector brings, on
    its standard input and nowhere else. It sends them to
    login.microsoftonline.com, through the proxy and company CA
    variables the yard hands on, and answers a token good for about an
@@ -139,9 +139,9 @@ permission first, and the call would come after.
    ```sh
    yardr source key microsoft MICROSOFT_CLIENT_SECRET
    ```
-8. **The grant.** A pack of kind source asks none at import, so what a
-   crew member may call is granted afterwards. The pack's one preset,
-   as `yardr pack show microsoft` prints it:
+8. **The grant.** A connector of kind `source` asks none at import, so what a
+   crew member may call is granted afterwards. The connector's one preset,
+   as `yardr connector show microsoft` prints it:
    1. `read`: every call, which lists, searches, reads and downloads
       one item's file. It changes nothing in Microsoft 365, but the
       download writes a file in the working directory of whoever calls
@@ -266,7 +266,7 @@ permission discussion above says, and would be a later call; `content`
 is the plain file); any write to Microsoft 365; Outlook, Teams, mail and
 calendar; reading as each person, with their own sign-in, which the yard
 does not build yet; delta sync; paging past the first page; private
-OneDrive content in search; and the national clouds, since the pack
+OneDrive content in search; and the national clouds, since the connector
 speaks to login.microsoftonline.com and graph.microsoft.com alone. The
-yard's source format cannot express what is not listed, and the pack
+yard's source format cannot express what is not listed, and the connector
 does not change yardr.

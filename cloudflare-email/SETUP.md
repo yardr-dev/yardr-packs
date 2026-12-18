@@ -1,6 +1,6 @@
 # Setting up Cloudflare Email
 
-The pack wires mail into the yard as the declared source
+The connector wires mail into the yard as the declared source
 `cloudflare-email`: mail
 sent to yardmaster@yardr.dev reaches the yard as a hook event and the
 yardmaster's inbox, through Cloudflare Email Routing and a Worker. What
@@ -11,19 +11,19 @@ Inbound only: the yard never answers from the address, and no reply,
 notify or attachment fetch is set up here.
 
 The Worker ships ready: `worker/dist/worker.js`, built from
-`worker.js` and postal-mime and committed with the pack. The Cloudflare
+`worker.js` and postal-mime and committed with the connector. The Cloudflare
 steps go on cards: a crew member proposes each write and the operator
 approves it — no npm, no wrangler, no dashboard. The operator who would
 rather type those steps finds that path at step 8, the terminal
 alternative.
 
-1. **Apply the pack.** From main of the yardr-packs repository, as an
-   operator. The source is named `cloudflare-email`: a pack is named
+1. **Apply the connector.** From main of the yardr-packs repository, as an
+   operator. The source is named `cloudflare-email`: a connector is named
    after the service it talks to.
-   Commands below call the pack's directory (the
-   `cloudflare-email` directory of the yardr-packs checkout) `<pack dir>`.
+   Commands below call the connector's directory (the
+   `cloudflare-email` directory of the yardr-packs checkout) `<connector dir>`.
    ```sh
-   yardr pack apply <pack dir>
+   yardr connector apply <connector dir>
    ```
 2. **The secret and the hook.** The Worker signs each message with this
    secret, and the hook verifies it. The secret lives in a file, mode
@@ -59,8 +59,8 @@ alternative.
    sender=<address>` or `--where speaker=<user>`; `speaker` is the
    yard user the sender is mapped to.
 4. **Set up the cloudflare source.** The yard's Cloudflare steps run
-   as calls of the declared source `cloudflare`. Its pack's setup
-   notes (`yardr pack show cloudflare`) are the full telling; the
+   as calls of the declared source `cloudflare`. Its connector's setup
+   notes (`yardr connector show cloudflare`) are the full telling; the
    short of it: make the API token there, then have a crew member ask
    for the setup card and approve it with `yardr bead answer <bead>
    <ask> --approve`. The preset is in the command, `read`: the writes
@@ -69,7 +69,7 @@ alternative.
    ```sh
    yardr bead ask <bead> - <<'ASK'
    Q: Set up Cloudflare for the yardmaster?
-   C: The yardmaster reads the account; this pack's Worker upload, secrets and Email Routing rule are each proposed and approved on their own cards.
+   C: The yardmaster reads the account; this connector's Worker upload, secrets and Email Routing rule are each proposed and approved on their own cards.
    R: connector setup cloudflare --crew yardmaster --preset read --account new
    ASK
    ```
@@ -79,7 +79,7 @@ alternative.
    which the operator answers at a terminal with `yardr bead answer
    <bead> <ask> --secret`. That reads the token as it is typed, unseen:
    ```sh
-   yardr bead ask <bead> "The Cloudflare API token" --secret cloudflare --context "The token made in Cloudflare, as the setup notes of the cloudflare pack say (yardr pack show cloudflare)."
+   yardr bead ask <bead> "The Cloudflare API token" --secret cloudflare --context "The token made in Cloudflare, as the setup notes of the cloudflare connector say (yardr connector show cloudflare)."
    ```
    Then check the source, and pick the account and the zone from the
    reads:
@@ -95,10 +95,10 @@ alternative.
    The account and the zone are the 32 hex characters the lists show;
    the steps below name them `<account id>` and `<zone id>`.
 5. **Upload the Worker, on a card.** Have a crew member propose the
-   upload from the pack's dist file, in the checkout the pack was
+   upload from the connector's dist file, in the checkout the connector was
    applied from:
    ```sh
-   yardr bead ask <bead> "Upload the yardr-email Worker?" --run "call cloudflare worker_upload account=<account id> name=yardr-email script=<pack dir>/worker/dist/worker.js"
+   yardr bead ask <bead> "Upload the yardr-email Worker?" --run "call cloudflare worker_upload account=<account id> name=yardr-email script=<connector dir>/worker/dist/worker.js"
    ```
    The card shows the request it makes and, for the file, its path,
    SHA-256 digest and size: those bytes are what is sent, and a
@@ -149,7 +149,7 @@ alternative.
 8. **The terminal path, the operator's alternative.** Steps 4–7 need
    no npm, no wrangler and no dashboard. The operator who would rather
    type the Cloudflare steps does their work this way instead, and
-   skips the cards. In `worker/` of this pack:
+   skips the cards. In `worker/` of this connector:
    ```sh
    npm install
    ```

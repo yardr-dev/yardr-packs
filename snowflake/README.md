@@ -1,6 +1,6 @@
 # Snowflake
 
-Snowflake as a pack of kind source, for a yard that answers a data question from
+Snowflake as a connector of kind `source`, for a yard that answers a data question from
 a warehouse. An agent runs a SELECT through Snowflake's SQL API and reads its
 first page of rows, lists the databases, schemas and tables, and reads a
 statement back by its handle. One call, kept apart, runs any other statement.
@@ -8,7 +8,7 @@ The yard acts as one Snowflake user, signed in with a key pair. Nothing here is
 compiled into yardr; apply it with:
 
 ```sh
-yardr pack apply /path/to/yardr-packs/snowflake
+yardr connector apply /path/to/yardr-packs/snowflake
 ```
 
 SETUP.md is the operator's steps, including the SQL that makes the user and the
@@ -88,17 +88,17 @@ asked for), is not RSA or is no key, and a PATH without `jq` or `openssl`.
 
 **The base.** An account is per operator, so the declaration ships the
 placeholder `https://example.snowflakecomputing.com` and SETUP.md has the
-operator write their own into the yard's copy, as jira's does. A pack applied
+operator write their own into the yard's copy, as jira's does. A connector applied
 again puts the placeholder back; the credential is held back from it, so
 nothing is sent to a host nobody owns, and SETUP.md step 7 says how to notice.
 
 **Writing, kept apart.** `execute` is the one update call. It is granted by its
-name alone, which is how an update call is granted: `read` covers none. The pack
+name alone, which is how an update call is granted: `read` covers none. The connector
 suggests two presets, `read` (`[read]`) and `write` (`[execute]`), and a grantee
 who needs both is given both. A preset names `read` or a call, and `update` is
-no word of either, so `write` grants `execute` by its name. A pack applied from
+no word of either, so `write` grants `execute` by its name. A connector applied from
 a directory takes the grants by name (`yardr source grant snowflake execute
-...`), since `--preset` is for a pack inside yardr's binary.
+...`), since `--preset` is for a connector inside yardr's binary.
 
 What the user's role may do is the bound. `query` accepts a SELECT only, which
 catches a mistaken `INSERT` and stops nothing a SELECT can do; it does not stop
@@ -117,17 +117,17 @@ refused, in case the body repeats the request. For Snowflake that is the reason
 a statement failed: a SQL error comes back as 422 and the call says "the service
 answered 422", with the error text lost. An agent that writes SQL has the
 columns from `resultSetMetaData` and the tables from `tables`, and has to guess
-at a mistake. It is the core's rule and not this pack's to change.
+at a mistake. It is the core's rule and not this connector's to change.
 
 ## Files
 
-- `pack.yaml`, `snowflake.yaml`: the pack with its `read` and `write` presets,
+- `pack.yaml`, `snowflake.yaml`: the connector with its `read` and `write` presets,
   and the declaration.
 - `snowflake/mint`: POSIX sh, `openssl` and `jq`, the token from the key. The key
   is read by `openssl` from its path. The token is built by the shell and printed
   by `printf`, a builtin, so it is on no argument list, and nothing but a fixed
   line reaches stderr.
-- `live-check`: the pack against a real account, in a scratch yard of its own,
+- `live-check`: the connector against a real account, in a scratch yard of its own,
   by hand: see below. It is not part of `test`.
 - `testdata/`: the answers (`answers/*.json`, ResultSet, QueryStatus and error
   bodies written from the reference's shapes, not recorded from an account), the
@@ -152,7 +152,7 @@ the calls unpinned.
 ```
 
 in this directory, about five seconds, no network and no secret. The gate
-(`.yardr/test`) runs `yardr pack check` first.
+(`.yardr/test`) runs `yardr connector check` first.
 
 - `mint`: eight forms of account identifier against a key pair made for the
   run and thrown away (the claims, the header, the fingerprint worked out
@@ -161,8 +161,9 @@ in this directory, about five seconds, no network and no secret. The gate
   each with its one fixed line. No run writes a file, and no key byte, key path
   or input reaches an output.
 - the declaration as the yard reads it, against `testdata/declaration.golden`;
-  the kinds (five reads, `execute` the update); `pack show`'s two presets; the
-  grants SETUP.md teaches, read out of it and run as written.
+  the kinds (five reads, `execute` the update), the two presets printed by
+  `yardr connector show snowflake` and the grants SETUP.md teaches, read out
+  of it and run as written.
 - `testdata/calls/*.case`, each one `yardr call` made by the real yardr against
   the stand-in, which answers the case's recorded-style body and status. A
   golden holds the request the stand-in saw (method, path and query, headers, the
@@ -179,9 +180,9 @@ in this directory, about five seconds, no network and no secret. The gate
 `UPDATE_GOLDEN=1 ./test` writes the goldens again. Read the diff before you
 commit it.
 
-`./live-check <account identifier> [user [key file]]` is the pack against a real
+`./live-check <account identifier> [user [key file]]` is the connector against a real
 account, and the one thing here that needs the network, the account and the key.
-It runs the real yardr in a scratch yard of its own, applies the pack from its
+It runs the real yardr in a scratch yard of its own, applies the connector from its
 directory, gives the three names as SETUP.md does, and makes the check call and
 these reads: the databases, the schemas and tables of `SNOWFLAKE_SAMPLE_DATA`, a
 SELECT of three rows, the status of that statement, the same SELECT with

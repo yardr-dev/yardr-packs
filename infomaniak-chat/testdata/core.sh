@@ -120,8 +120,8 @@ else
   # not copied here: a copy would pass whatever SETUP teaches). An ignored copy
   # no longer stops a setup card, which would put the placeholder back over the
   # team's address, so SETUP.md says not to ask one.
-  copyname=$(sed -n 's|.*> <pack dir>/\([A-Za-z0-9.-]*\.local\.yaml\)$|\1|p' SETUP.md)
-  [ -n "$copyname" ] && grep -qxF "$copyname" .gitignore && grep -q 'Do not ask a setup card for this pack' SETUP.md
+  copyname=$(sed -n 's|.*> <connector dir>/\([A-Za-z0-9.-]*\.local\.yaml\)$|\1|p' SETUP.md)
+  [ -n "$copyname" ] && grep -qxF "$copyname" .gitignore && grep -q 'Do not ask a setup card for this connector' SETUP.md
   ok "the pack's .gitignore names the copy SETUP.md writes (${copyname:-none found}), and SETUP.md says not to ask a setup card for this pack" $?
 
   # -- the grants SETUP.md teaches, run as written (read out of

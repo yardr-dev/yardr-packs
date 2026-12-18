@@ -1,9 +1,9 @@
 # Setting up Infomaniak kChat
 
-The pack wires Infomaniak's kChat into the yard as the declared source
+The connector wires Infomaniak's kChat into the yard as the declared source
 `infomaniak-chat`: a channel is heard through kChat's outgoing webhook,
 and a crew member answers in the thread with `yardr reply`. It is the
-twin of the `slack` pack in the yardr repository. A post that starts
+twin of the `slack` connector in the yardr repository. A post that starts
 with one of the webhook's trigger words, in a public channel the
 webhook stands in, lands in the inbox of whoever subscribes; the
 answer is posted back into that post's thread by a bot account.
@@ -14,12 +14,12 @@ in front of the yard (a tunnel or reverse proxy that passes `/hooks/`
 to `hook_addr`), as for every hook source. And the webhook spends
 one of the plan's outgoing webhooks (Infomaniak's FAQ 2001, read
 12 November 2026: kSuite Free allows 1 incoming and 1 outgoing,
-Standard 20 each, Business and Enterprise unlimited). The pack uses
+Standard 20 each, Business and Enterprise unlimited). The connector uses
 no incoming webhook: posting is the API with the bot's token, so the
 incoming slot stays free.
 
 Three different values are typed during setup, and none is written
-in any file of this pack, in a note or on a command line, where every
+in any file of this connector, in a note or on a command line, where every
 process of the user could read it:
 
 | value | made where | what it does |
@@ -31,16 +31,16 @@ process of the user could read it:
 A token made in Infomaniak's manager (the API token list, with
 the scope `kchat`) is a fourth thing and no step asks for it: it acts as the
 user it was made for, which is the user-token alternative Infomaniak's
-MCP server documents. This pack speaks as the bot account instead, so
+MCP server documents. This connector speaks as the bot account instead, so
 the yard's words in the channel are the bot's, not a person's.
 
-The pack's two programs need `bash`, `curl` and `jq` on the yard's
-machine. Commands below call the pack's directory (the
-`infomaniak-chat` directory of the yardr-packs checkout) `<pack dir>`,
+The connector's two programs need `bash`, `curl` and `jq` on the yard's
+machine. Commands below call the connector's directory (the
+`infomaniak-chat` directory of the yardr-packs checkout) `<connector dir>`,
 and the steps use `mckean` as the operator's user name and
 `yardmaster` as the crew member who hears the channel; replace them
 with this yard's names if they differ. Nothing in these steps was run
-against a live kChat when the pack was written: there is no account
+against a live kChat when the connector was written: there is no account
 to run them on, and README.md says what that leaves for the first
 live run to confirm, the outgoing webhook's creation screen first.
 
@@ -56,19 +56,19 @@ live run to confirm, the outgoing webhook's creation screen first.
    kChat's pages; no card can do it, since the yard holds no kChat
    credential yet by which it could act.
 
-2. **The pack and the team's address, in a terminal.** The source is
+2. **The connector and the team's address, in a terminal.** The source is
    per team, so the declaration ships a placeholder address,
    `https://example.kchat.infomaniak.com`, and the yard's copy must
    name your team before any credential is given: a source's
    credential goes only to the hosts its file names. Read what
    applying does, then apply it as the operator:
    ```sh
-   yardr pack check <pack dir>
+   yardr connector check <connector dir>
    ```
    ```sh
-   yardr pack apply <pack dir>
+   yardr connector apply <connector dir>
    ```
-   **Do not ask a setup card for this pack.** yardr would take one,
+   **Do not ask a setup card for this connector.** yardr would take one,
    since git ignores the copy below, and the card applies the
    declaration as committed: it puts the placeholder address back over
    the team's, and a token given after it is paired with the
@@ -78,13 +78,13 @@ live run to confirm, the outgoing webhook's creation screen first.
    member. Write the
    team's address into a copy of the declaration, beside the original
    so that the programs it names are found, and add the copy. The
-   copy is the operator's, and the pack's `.gitignore` keeps it out of
+   copy is the operator's, and the connector's `.gitignore` keeps it out of
    any commit, since it names the team:
    ```sh
-   sed 's|^base: .*|base: https://<team>.kchat.infomaniak.com|' <pack dir>/infomaniak-chat.yaml > <pack dir>/infomaniak-chat.local.yaml
+   sed 's|^base: .*|base: https://<team>.kchat.infomaniak.com|' <connector dir>/infomaniak-chat.yaml > <connector dir>/infomaniak-chat.local.yaml
    ```
    ```sh
-   yardr source add <pack dir>/infomaniak-chat.local.yaml
+   yardr source add <connector dir>/infomaniak-chat.local.yaml
    ```
    ```sh
    yardr source show infomaniak-chat
@@ -92,7 +92,7 @@ live run to confirm, the outgoing webhook's creation screen first.
    The first line of `source show` is the address in use. Until it
    is the team's, `yardr source check infomaniak-chat` calls the
    placeholder and fails, and the token of step 3 would be paired
-   with it: do step 3 after this one, not before. Applying the pack
+   with it: do step 3 after this one, not before. Applying the connector
    again later puts the placeholder back; add the copy again after.
 
 3. **The bot token, in the yard.** `yardr source key` asks for it and
@@ -211,15 +211,15 @@ live run to confirm, the outgoing webhook's creation screen first.
    yardr crew restart yardmaster
    ```
    What a crew member may ask through `yardr call` is granted
-   beside that. `yardr pack show infomaniak-chat` prints the pack's
+   beside that. `yardr connector show infomaniak-chat` prints the connector's
    two suggested presets:
    1. `read`: every read call, `whoami`, `history` and `thread`, and
       any read call the source is later given; it writes nothing.
    2. `post`: every read call, and `post`, which posts one message
       to a channel.
 
-   A pack applied from a directory takes a preset by the calls it
-   names (`--preset` names the presets of the packs inside yardr's
+   A connector applied from a directory takes a preset by the calls it
+   names (`--preset` names the presets of the connectors inside yardr's
    binary), as these lines do:
    ```sh
    yardr source grant infomaniak-chat read --crew yardmaster

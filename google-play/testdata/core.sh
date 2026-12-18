@@ -141,7 +141,7 @@ else
   # -- SETUP.md says what to enable, whose rights, which login, and what to try
   grep -q 'Google Play Android Developer API' SETUP.md && grep -q 'play.google.com/console' SETUP.md && grep -q 'Users and permissions' SETUP.md \
     && grep -q 'https://www.googleapis.com/auth/androidpublisher' SETUP.md && grep -q -- '--scopes' SETUP.md && grep -q "as the user whose home the yard server runs under" SETUP.md && ! grep -q -e 'secret-google' -e 'export --unmasked' -e 'sign-in card' SETUP.md \
-    && grep -q 'connector setup google-play' SETUP.md && grep -q 'yardr pack apply <pack dir>' SETUP.md \
+    && grep -q 'connector setup google-play' SETUP.md && grep -q 'yardr connector apply <connector dir>' SETUP.md \
     && grep -q 'yardr call google-play open app=<package>' SETUP.md && grep -q 'yardr call google-play tracks app=<package> edit=<edit>' SETUP.md && grep -q 'yardr call google-play abandon app=<package> edit=<edit>' SETUP.md
   ok "SETUP.md names the API to enable, the Play Console permission, the local login with the androidpublisher scope and --scopes, the setup card, the apply, and the first try: open, tracks, abandon" $?
   # What a commit of a draft does about review is not known (README.md), so SETUP.md

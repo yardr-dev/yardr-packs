@@ -1,6 +1,6 @@
 # Setting up Confluence
 
-The pack wires Confluence Cloud into the yard as the declared source
+The connector wires Confluence Cloud into the yard as the declared source
 `confluence`. An agent lists the site's spaces, finds pages by CQL, reads one
 page, lists the children of a page, folder, whiteboard, database or embed, lists
 a page's comments, the replies to a comment, its labels and its attached files,
@@ -18,18 +18,18 @@ yard does not narrow either per agent. The grant is the permission: the reads
 are granted together, as `read`, and each write by its own name (step 4). Make
 the account for the yard alone, give it the spaces the yard should read and no
 others, and let it write in the one space the yard writes in (step 1). If the
-yard also runs the jira pack, this is the same account: one login, two sources.
+yard also runs the jira connector, this is the same account: one login, two sources.
 
 You need a Confluence Cloud site and an administrator of it for step 1. The
-pack's one program, `confluence/mint`, needs `jq` on the yard's machine. Commands
-below call the pack's directory (the `confluence` directory of the yardr-packs
-checkout) `<pack dir>`. The steps follow Atlassian's documentation as of 2
+connector's one program, `confluence/mint`, needs `jq` on the yard's machine. Commands
+below call the connector's directory (the `confluence` directory of the yardr-packs
+checkout) `<connector dir>`. The steps follow Atlassian's documentation as of 2
 November 2026 (for the two writes, 22 November), and none was run against a site
-of our own when the pack was written, so a screen may be named otherwise than
+of our own when the connector was written, so a screen may be named otherwise than
 here.
 
-1. **The account and its token, in Atlassian.** Use the account the jira pack
-   uses, if there is one: make it as step 1 of the jira pack's SETUP.md says (a
+1. **The account and its token, in Atlassian.** Use the account the jira connector
+   uses, if there is one: make it as step 1 of the jira connector's SETUP.md says (a
    service account in Atlassian Administration, under Directory, Service
    accounts, fits best). Otherwise make an Atlassian account that only the yard
    uses.
@@ -50,7 +50,7 @@ here.
 
    Then make its API token. Atlassian recommends a token with scopes, and gives
    a service account no other kind. Its form for one has you choose the app and
-   then that app's scopes, so a token the jira pack was given for Jira is not
+   then that app's scopes, so a token the jira connector was given for Jira is not
    made for Confluence, and the same account gets a second token for it:
    - A service account: Atlassian Administration, Directory, Service accounts,
      the account, Create credential, API token.
@@ -74,12 +74,12 @@ here.
    the account's, serves Jira and Confluence alike, and can do everything the
    account can, writing included: with one, `create` and `update` write wherever
    the account may, and its space permissions are the only limit on them. If the
-   jira pack already has one, it is the same token, given to this source as well.
+   jira connector already has one, it is the same token, given to this source as well.
    Step 2 says where each kind goes.
 
-2. **The pack and the site's address.** Apply the pack as the operator:
+2. **The connector and the site's address.** Apply the connector as the operator:
    ```sh
-   yardr pack apply <pack dir>
+   yardr connector apply <connector dir>
    ```
    The declaration it installs gives the source a placeholder address,
    `https://example.atlassian.net/wiki`. A source's credential goes only to the
@@ -147,9 +147,9 @@ here.
 
 3. **The account's email and token, in the yard.** The credential is two names:
    `CONFLUENCE_EMAIL`, the account's email, and `CONFLUENCE_API_TOKEN`. The
-   pack's `confluence/mint` makes the Basic credential Atlassian takes from
+   connector's `confluence/mint` makes the Basic credential Atlassian takes from
    them. They live in this source's own env file, mode 0600, and never in the
-   store. The jira pack's source has a file of its own and is given the same two
+   store. The jira connector's source has a file of its own and is given the same two
    values again, so a token that is replaced is given again to each source.
    `yardr source key` asks for both and shows nothing as they are typed. It
    writes the file the source reads (`~/.yardr/sources/confluence.env`):
@@ -178,11 +178,11 @@ here.
    and `update` then answer 401 with the message `Unauthorized; scope does not
    match`. Step 5 tries a write.
 
-4. **The grant.** A pack of kind source asks none at import, so what a crew
-   member may call is granted afterwards. `yardr pack show confluence` prints
-   the pack's three suggestions, the presets `read`, `create` and `update`.
-   yardr's `--preset` names the presets of the packs inside its binary and not
-   those of a pack applied from a directory, so the grant is by name: `read` is
+4. **The grant.** A connector of kind `source` asks none at import, so what a crew
+   member may call is granted afterwards. `yardr connector show confluence` prints
+   the connector's three suggestions, the presets `read`, `create` and `update`.
+   yardr's `--preset` names the presets of the connectors inside its binary and not
+   those of a connector applied from a directory, so the grant is by name: `read` is
    every read call of the source, one a later file adds included, and neither
    write. The source reads as one account, so a grant of `read` lets that crew
    member read everything the account may. Grant it to those who need it:
@@ -398,14 +398,14 @@ here.
    not there, or one the account may not view or may not write in: Atlassian's
    description lists all of these as one 404.
 
-6. **Updating the pack, and when the token ends.** A pack applied again replaces
+6. **Updating the connector, and when the token ends.** A connector applied again replaces
    the source's declaration whole. Your env file and the grants stay, and so does
    an address given with `yardr source set confluence host=` or `site=` (step 2):
    it is a setting of the source and not part of the declaration, so the
    placeholder address does not come back for it and nothing is done after the
    apply. After pulling the checkout, read what would change:
    ```sh
-   yardr pack check <pack dir>
+   yardr connector check <connector dir>
    ```
    A copy added with `yardr source add` is the declaration, and the placeholder
    comes back with it. An earlier version of this step had a token with scopes
@@ -414,7 +414,7 @@ here.
    plan lists the address as `base: <your address> ->
    https://example.atlassian.net/wiki`, and the new template as `path_template:
    (none) -> https://api.atlassian.com/ex/confluence/{site}/wiki`. The first is
-   the copy being undone, which is what you want now. Apply the pack. Until you
+   the copy being undone, which is what you want now. Apply the connector. Until you
    give the cloud id (step 2) the credential is held back from the placeholder, a
    host that is not your site: a call is refused and nothing is sent, and `yardr
    source check confluence` fails. Then give the key again (step 3): it was given
@@ -466,5 +466,5 @@ page at the root of a space; building markup or macros for a body, which is sent
 as it is given and judged by Confluence; retrying or merging a stale version,
 which the agent does by reading the page again; turning storage format into text;
 and Confluence Data Center and Server, whose API and login are others.
-The yard's source format cannot express what is not listed, and the pack does not
+The yard's source format cannot express what is not listed, and the connector does not
 change yardr.

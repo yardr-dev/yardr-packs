@@ -1,13 +1,13 @@
 # Jira
 
-Jira Cloud as a pack of kind source, for a company whose tracker is Jira. An
+Jira Cloud as a connector of kind `source`, for a company whose tracker is Jira. An
 admin webhook delivers issue and comment events to the yard as envelopes it
 subscribes to, and the yard answers in the issue, opens issues and moves them
 along their workflow, as it does in Linear. Two reads let an agent look at an
 issue or search by JQL. Nothing here is compiled into yardr; apply it with:
 
 ```sh
-yardr pack apply /path/to/yardr-packs/jira
+yardr connector apply /path/to/yardr-packs/jira
 ```
 
 SETUP.md is the operator's steps. `packs/linear` in the yardr repository is the
@@ -82,7 +82,7 @@ without at the site. Both take Basic, so only the base differs.
 **The base.** Jira is per site, so the declaration ships a placeholder as its
 `base`, with a template beside it for each of the two addresses Atlassian calls.
 SETUP.md has the operator give one on a card or in a terminal and copy nothing,
-and what is given is a setting of the source, so it survives a pack applied
+and what is given is a setting of the source, so it survives a connector applied
 again. The three, each replacing the other two:
 
 - `base`, the default: `https://example.atlassian.net`, a placeholder. With no
@@ -104,7 +104,7 @@ so a key given for another site (or for a host) is held back until it is given
 again: SETUP.md puts the address before the key. That holding back is yardr's,
 and its own tests prove it; the test here pins the addresses and the flow. A copy
 of the declaration added with `yardr source add`, which an earlier SETUP.md had a
-token with scopes make, is replaced by a pack applied again and the placeholder
+token with scopes make, is replaced by a connector applied again and the placeholder
 comes back; the test pins that, and SETUP.md step 10 says how to move over. The
 one copy SETUP.md still has is step 9's, for the link key, and the setting
 stands over its placeholder.
@@ -117,7 +117,7 @@ the real yardr.
 
 ## Files
 
-- `pack.yaml`, `jira.yaml`: the pack, with the `read` preset, and the declaration.
+- `pack.yaml`, `jira.yaml`: the connector, with the `read` preset, and the declaration.
 - `jira/normalize`: POSIX sh and jq, a verified body to the envelope.
 - `jira/thread`: bash and curl and jq. The credential goes to curl on its stdin
   as a config line, never in an argument, and `-q` keeps a `.curlrc` from
@@ -142,7 +142,7 @@ on.
 ```
 
 in this directory, about five seconds, no network and no secret. The gate
-(`.yardr/test`) runs `yardr pack check` first.
+(`.yardr/test`) runs `yardr connector check` first.
 
 - `normalize` against each body in `testdata/hook`, byte for byte, and three
   bodies it must refuse without quoting them.
@@ -156,7 +156,7 @@ in this directory, about five seconds, no network and no secret. The gate
   `testdata/declaration.golden`, and that it has its `base_template` and its
   `path_template`; the signature the declaration describes against Atlassian's
   published example; the check call made through the real yardr and minted by
-  `jira/mint`, against a stand-in on a loopback port; and a pack applied again
+  `jira/mint`, against a stand-in on a loopback port; and a connector applied again
   over an edited address.
 - the check call again through the gateway's address, which `yardr source set
   jira site=<cloud id>` makes from the path template, with the key given after it
@@ -167,13 +167,13 @@ in this directory, about five seconds, no network and no secret. The gate
   none, is a changed golden.
 - a host given with `yardr source set jira host=` (SETUP.md step 2): it
   makes `https://<host>`, which `source show` names first; it stands across
-  a pack applied again, with the env file; it stands over a copy added after it,
+  a connector applied again, with the env file; it stands over a copy added after it,
   so that `host=` clears it and the copy's address is the one in use. No call
   goes through it here: the template is https and the stand-in is plain http.
 - a site given with `site=` (SETUP.md step 2), the same ways: it makes the
   gateway's address with the cloud id in it, using the cloud id that SETUP.md
   gives as its example, so that the example is held to what the template makes;
-  it stands across a pack applied again and over a copy added after it, the plain
+  it stands across a connector applied again and over a copy added after it, the plain
   copy of the declaration that step 9 starts from, with its placeholder as the
   base; a host given after it takes its place and a site after a host takes it
   back; and `site=` with nothing after it gives the copy's own address back. That
@@ -194,7 +194,7 @@ issues, `tenant_info`, and `serverInfo` answering through the gateway with the
 site's address.
 
 Tried on 22 November 2026 for `base_template`, in a scratch yard with yardr build
-3ac9eb3b0403: `yardr source set jira host=<host>` makes `https://<host>`; a pack
+3ac9eb3b0403: `yardr source set jira host=<host>` makes `https://<host>`; a connector
 applied again keeps it; a host with a path or a scheme is refused; a copy with
 the gateway's base added over a host that is set still calls the host, until
 `host=` clears it; and a crew member's card for the same command is accepted and
@@ -204,11 +204,11 @@ terminal, so none was approved, and no call went through a host.
 Tried on 24 November 2026 for `path_template`, in scratch yards with yardr build
 ad8d5521f9a9: `yardr source set jira site=<cloud id>` makes
 `https://api.atlassian.com/ex/jira/<cloud id>`, which `source show` names first
-with `(site <cloud id>)`; a pack applied again keeps it; `host=` and `site=`
+with `(site <cloud id>)`; a connector applied again keeps it; `host=` and `site=`
 replace each other, and `site=` with nothing after it is the placeholder; a site
 with a slash, a space, `..`, a scheme, a `?` or a `#` is refused in the words of
-the check; on the version of this pack before the template `site=` was refused,
-since the declaration named none; a pack applied over a copy made as SETUP.md
+the check; on the version of this connector before the template `site=` was refused,
+since the declaration named none; a connector applied over a copy made as SETUP.md
 step 2 used to say plans `base: <the copy's address> ->
 https://example.atlassian.net` and `path_template: (none) ->
 https://api.atlassian.com/ex/jira/{site}`; and a user's card for the same
@@ -226,7 +226,7 @@ went through the gateway itself, which needs a site's credential.
 SETUP.md step 2 uses as its example.
 
 Not checked against a site, because a person has to make one (a free Atlassian
-Cloud site serves this pack and the Confluence one). The live proof is a later
+Cloud site serves this connector and the Confluence one). The live proof is a later
 bead. It should settle:
 
 - the shape of a webhook's comment body, a string or ADF, and whether a comment
@@ -245,5 +245,5 @@ bead. It should settle:
 
 Jira Service Management and its queues, custom-field editing beyond what a
 transition needs, polling (the webhook covers the events), per-person identity
-(yardr's B11 is not built), and the Confluence pack, which shares the login
+(yardr's B11 is not built), and the Confluence connector, which shares the login
 story only (yardr-packs-19te).

@@ -1,6 +1,6 @@
 # Setting up Flagsmith
 
-The pack wires Flagsmith into the yard as the declared source
+The connector wires Flagsmith into the yard as the declared source
 `flagsmith`. An agent lists the organisations the token sees, the
 projects, a project's environments and a project's flags, reads an
 environment's flag states: whether each flag is on and what value it
@@ -19,10 +19,10 @@ may not make fail at Flagsmith.
 
 The steps follow Flagsmith's Management API documentation as of 20
 November 2026, and none was run against a live organisation when the
-pack was written.
+connector was written.
 
-Commands below call the pack's directory (the `flagsmith` directory of
-the yardr-packs checkout) `<pack dir>`.
+Commands below call the connector's directory (the `flagsmith` directory of
+the yardr-packs checkout) `<connector dir>`.
 
 1. **The token.** In Flagsmith, click the organisation name in the top
    navigation panel, open the API Access tab, and Create API Key. Give
@@ -30,15 +30,15 @@ the yardr-packs checkout) `<pack dir>`.
    RBAC roles it needs; the calls act with whatever it was made with.
    Copy the token for step 3, and do not save it in a file, a command
    line, a nonsecret card or a note. If a crew member needs it, share it
-   only by answering the secret card described in step 3. The pack's
+   only by answering the secret card described in step 3. The connector's
    variable for it is `FLAGSMITH_API_KEY`.
-2. **The pack, and the base.** Read what applying it does, then apply
+2. **The connector, and the base.** Read what applying it does, then apply
    it as the operator, in a terminal:
    ```sh
-   yardr pack check <pack dir>
+   yardr connector check <connector dir>
    ```
    ```sh
-   yardr pack apply <pack dir>
+   yardr connector apply <connector dir>
    ```
    The source's address is `https://api.flagsmith.com/api/v1`, and the
    token goes to no other host.
@@ -55,7 +55,7 @@ the yardr-packs checkout) `<pack dir>`.
    ```sh
    yardr source show flagsmith
    ```
-   Applying the pack again keeps the host, and the shown line says so;
+   Applying the connector again keeps the host, and the shown line says so;
    `yardr source set flagsmith host=` puts the cloud address back.
 3. **The token, in the yard.** `yardr source key` asks for it and shows
    nothing as you type. The yard's server writes it into the source's
@@ -70,11 +70,11 @@ the yardr-packs checkout) `<pack dir>`.
    --secret`, which reads the value the same way. The answer on the
    bead holds the name and never the value:
    ```sh
-   yardr bead ask <bead> "Give the Flagsmith organisation token" --secret flagsmith --context "A token copied from the organisation's settings, API Access tab; the pack's SETUP.md, step 1."
+   yardr bead ask <bead> "Give the Flagsmith organisation token" --secret flagsmith --context "A token copied from the organisation's settings, API Access tab; the connector's SETUP.md, step 1."
    ```
-4. **Who may call what.** A pack of kind source asks no grants at
+4. **Who may call what.** A connector of kind `source` asks no grants at
    import, so what a crew member may call is granted afterwards.
-   `yardr pack show flagsmith` prints the pack's three suggested presets:
+   `yardr connector show flagsmith` prints the connector's three suggested presets:
    1. `read`: every read call, `organisations`, `projects`,
       `environments`, `features` and `featurestates`, and any read call
       the source is later given; it writes nothing.
@@ -83,7 +83,7 @@ the yardr-packs checkout) `<pack dir>`.
    3. `create`: the `create` call alone, which creates a flag in a
       project; it changes the project at once.
 
-   A pack applied from a directory takes a preset by the calls it
+   A connector applied from a directory takes a preset by the calls it
    names, as these lines do:
    ```sh
    yardr source grant flagsmith read --crew yardmaster
@@ -124,7 +124,7 @@ the yardr-packs checkout) `<pack dir>`.
    self-hosted host that is not the one the yard was told (step 2).
    Give it again with step 3, or check the shown line. Which status
    Flagsmith answers to a wrong token was read from its docs and not
-   seen: the pack has never been run against it.
+   seen: the connector has never been run against it.
 6. **Try it.** As the operator, who may make any call, or in a session
    that was granted the calls. Ids come from the call before. From the
    organisations to their ids:
@@ -190,7 +190,7 @@ the yardr-packs checkout) `<pack dir>`.
      their patterns.
    - *a call that worked stops working, or answers in another shape*:
      Flagsmith changed its Management API. README.md names what the
-     pack was built from; compare it with the docs and the swagger's
+     connector was built from; compare it with the docs and the swagger's
      current state.
 8. **Ending.** Take the grants back, then remove the source. The file
    with the token stays at `~/.yardr/sources/flagsmith.env`, so

@@ -10,11 +10,11 @@ directory of whoever calls it, and is granted by its name. Search hits
 can include short excerpts from matching documents in Graph's `summary`
 field. Nothing here is compiled into yardr; apply it with:
 
-Commands below call the pack's directory (the `microsoft` directory of
-the yardr-packs checkout) `<pack dir>`.
+Commands below call the connector's directory (the `microsoft` directory of
+the yardr-packs checkout) `<connector dir>`.
 
 ```sh
-yardr pack apply <pack dir>
+yardr connector apply <connector dir>
 ```
 
 from main of this repository. SETUP.md is the operator's steps, written
@@ -71,7 +71,7 @@ What is behind the table:
   only, so for `root` and `children` the `$select` is all that keeps the
   link out, and `item` drops it a second time. The pages read do not say
   what a request with no `$select` returns.
-- `content` is a file call (pack API 8): its answer is the file's bytes
+- `content` is a file call (API 8): its answer is the file's bytes
   and no JSON. Graph answers `GET .../content` with `302 Found` to a
   preauthenticated download URL, the link `@microsoft.graph.downloadUrl`
   carries. yardr follows it itself, with no credential on the second
@@ -85,11 +85,11 @@ What is behind the table:
   call, as it covers no update, so a standing grant of `read` does not
   widen to writing files, and the preset names `content` beside it.
 - Graph also converts while it downloads (`?format=pdf`), and the plain
-  download is all this pack declares. Microsoft marks Files.ReadWrite.All
+  download is all this connector declares. Microsoft marks Files.ReadWrite.All
   least privileged for the conversion, against Files.Read.All for the
   download, limits it to a source file of 2 MB, and writes its routes
   under `/me/drive` and `/drive`, where an app with no signed-in person
-  has no `/me`. A conversion would be a later call of the pack, if a
+  has no `/me`. A conversion would be a later call of the connector, if a
   tenant's documents ask for it.
 - The `Sites.Selected` column rests on Microsoft's overview of the
   Selected permissions, which says the granted resource decides access
@@ -139,7 +139,7 @@ roots where Node adds to them, so a company CA belongs in
 
 ## Files
 
-- `pack.yaml`, `microsoft.yaml`: the pack, its one preset and its
+- `pack.yaml`, `microsoft.yaml`: the connector, its one preset and its
   declaration. The declaration's header says what was checked against
   Microsoft's pages and what was not.
 - `microsoft-mint`: the mint, POSIX sh with curl and jq.
@@ -163,9 +163,9 @@ roots where Node adds to them, so a company CA belongs in
   to read `microsoft.yaml` as data. With none of them it fails and says
   so, since a skip would leave the requests unpinned. It wants no
   network and no secret, and runs in a few seconds.
-- The pack is written for pack API 8, because `content` answers with a
+- The connector is written for API 8, because `content` answers with a
   file. A yardr that reads less refuses it and says to upgrade. The test
-  compares the declaration with `yardr pack check` and runs the grants
+  compares the declaration with `yardr connector check` and runs the grants
   against the yardr on PATH, so it wants one that reads API 8.
 
 ## Testing
@@ -180,7 +180,7 @@ way yardr's `internal/source/call.go` builds it, and what the call keeps
 of the recorded answer, and the test compares both with the fixture,
 which was written from Microsoft's examples and not from the
 declaration. It then compares the call names, kinds, base and mint
-command with what `yardr pack check` reads of the same file, where a
+command with what `yardr connector check` reads of the same file, where a
 file call is named `file`, as yardr names it.
 
 For the file call, `content`, the fixture records Graph's redirect and
@@ -206,9 +206,9 @@ space and non-ASCII characters in it.
 
 For the grant, the test reads the `source grant` commands SETUP.md
 teaches (step 8's, and the `--run` of its cards) and runs each as written
-against the yardr on PATH, in a scratch yard of its own with the pack
+against the yardr on PATH, in a scratch yard of its own with the connector
 applied from its directory, as step 6 says. Each must be accepted. yardr
-takes `--preset` only for a pack inside its own binary, so a SETUP that
+takes `--preset` only for a connector inside its own binary, so a SETUP that
 teaches it fails there, with yardr's reason. Without a yardr the test
 says so and goes on.
 

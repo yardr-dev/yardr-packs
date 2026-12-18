@@ -7,10 +7,10 @@ infomaniak-chat ...` reads a channel's recent posts and one thread.
 Nothing is compiled into yardr; apply it with:
 
 ```sh
-yardr pack apply /path/to/yardr-packs/infomaniak-chat
+yardr connector apply /path/to/yardr-packs/infomaniak-chat
 ```
 
-[SETUP.md](SETUP.md) is the operator's walk. **Nothing in this pack
+[SETUP.md](SETUP.md) is the operator's walk. **Nothing in this connector
 has been tried against Infomaniak's service:** there was no account
 to try it on, no token was asked for and kChat was not called. "What
 was checked, and what was not" lists what the tests hold and what
@@ -19,13 +19,13 @@ screen first of all.
 
 | file | what it is |
 | --- | --- |
-| `pack.yaml` | the pack: kind `source`, API 7, the source it declares, two suggested presets (`read`, `post`) |
+| `pack.yaml` | the connector: kind `source`, API 7, the source it declares, two suggested presets (`read`, `post`) |
 | `infomaniak-chat.yaml` | the source: the team's placeholder base, one bot token, four calls, the hook with its two programs, hearing by who speaks, and the thread commands |
 | `infomaniak-chat/normalize` | the program: a verified outgoing-webhook body to the yard's envelope |
 | `infomaniak-chat/thread` | the program: `reply`, `posted` and `read` in a heard thread |
 | `SETUP.md` | what the operator does: the bot, the team's address, the tokens, the webhook, the identities, the grants, a check |
 | `.gitignore` | keeps the operator's copy of the declaration, `infomaniak-chat.local.yaml`, out of any commit: it names the team (SETUP.md, step 2) |
-| `test`, `testdata/` | the pack's tests, a stand-in for the service, its fixtures and the goldens |
+| `test`, `testdata/` | the connector's tests, a stand-in for the service, its fixtures and the goldens |
 
 The programs need `bash`, `curl` and `jq`. The test also needs
 `python3` and `yardr`.
@@ -38,7 +38,7 @@ of its trigger words (public channels only) to the yard's hook URL,
 outgoing payload — `team_id`, `channel_id`, `user_id`, `post_id`,
 `text`, `trigger_word`, and the webhook's `token` — and kChat signs
 nothing. The declaration therefore verifies with the core's
-body-secret seam (pack API 7): `hook.verify` is `scheme: secret`
+body-secret seam (API 7): `hook.verify` is `scheme: secret`
 with `signature: { body: token }`, so the core compares the `token`
 field with the hook's secret file in constant time before anything
 is read from the body, and removes the field before the body reaches
@@ -127,7 +127,7 @@ reactions, slash commands, incoming-webhook posting): `notify` (a
 person is not told through kChat), thread open and state, and any
 read of users, teams or channels beyond `whoami`, `history` and
 `thread`. Adding one is a call or a key in the declaration, not a
-change to this pack's programs, except a new thread command.
+change to this connector's programs, except a new thread command.
 
 ## What was checked, and what was not
 
@@ -140,13 +140,13 @@ screen); `github.com/Infomaniak/mcp-server-kchat` (`README.md`,
 `src/kchat-client.ts`: the Bearer header, team host, bot-account
 walk, and the routes its client calls); and Mattermost's
 `OutgoingWebhookPayload` and `Post` models and outgoing sender (the
-webhook token in the body, with no Authorization header). The pack
+webhook token in the body, with no Authorization header). The connector
 also follows `packs/slack` in the yardr repository for its integration
 shape and `yardr docs integrations` as landed with the body-secret
 seam.
 
-The tests (`./test`, run by `.yardr/test` beside `yardr pack
-check`) hold, through the real yardr in a scratch yard and a
+The tests (`./test`, run by `.yardr/test` beside `yardr connector check`)
+hold, through the real yardr in a scratch yard and a
 stand-in on a loopback port: the declaration as the yard reads it;
 the grants SETUP.md teaches, run as written; each call and the check
 against the stand-in, with the request it saw in a golden (a post's
@@ -160,7 +160,7 @@ tokens are made up in the test and thrown away. No network leaves
 the machine but loopback, and the test needs no secret.
 
 The setup card, in a scratch yard on 10 December 2026 (yardr build
-`f9f0da1241e5`), asked as the yardmaster with the pack applied from a
+`f9f0da1241e5`), asked as the yardmaster with the connector applied from a
 clean checkout. The setup ask this paragraph recorded on 1 December 2026
 (build `0bf7e9c50b19`) was removed from yardr in 350c10aa3 (yardr-9626),
 and the card is now a run ask, `connector setup infomaniak-chat --crew
@@ -172,12 +172,12 @@ secret card gives it after, and says what the preset grants. It makes no
 hook. yardr does not send it to a terminal as a source called at an
 address the operator gives, since the declaration's address is a literal
 placeholder and no `base_template`. With SETUP.md step 2's copy of the
-declaration added and ignored by git, as the pack's `.gitignore` has it,
+declaration added and ignored by git, as the connector's `.gitignore` has it,
 it is taken again, and says that its calls go to the placeholder and that
 it replaces the source the yard holds, which is the team's. Asked by the
 operator it is refused ("needs no approval: run it yourself"). No card
 was answered: an answer is typed at a terminal. So SETUP.md keeps the
-terminal apply, says not to ask a card for this pack, and has a card for
+terminal apply, says not to ask a card for this connector, and has a card for
 each token, the hook and each grant.
 
 **Not tried against the live service,** and what the first live run
@@ -200,5 +200,5 @@ each token, the hook and each grant.
 - whether an edited or deleted post fires the webhook again, and
   what a heard post with files carries in `file_ids`.
 
-Where this pack and the service differ, the service is right; say
+Where this connector and the service differ, the service is right; say
 so on the bead with the answer it gave.
