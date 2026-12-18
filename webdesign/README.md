@@ -1,22 +1,22 @@
 # Webdesign
 
-A pack for a yard that wants design direction from agents, not an
+A line for a yard that wants design direction from agents, not an
 implementation. A brief goes in, three design directions come out as standalone
 HTML mockups with a screenshot of each, and a person picks one. Nothing is built
 for real and nothing lands. Nothing here is compiled into yardr; apply it with:
 
 ```sh
-yardr pack apply /path/to/yardr-packs/webdesign --depot <depot>
+yardr line apply /path/to/yardr-packs/webdesign --depot <depot>
 ```
 
-`yardr pack check /path/to/yardr-packs/webdesign --depot <depot>` shows what the
+`yardr line check /path/to/yardr-packs/webdesign --depot <depot>` shows what the
 import would do first, and writes nothing. SETUP.md is the operator's steps.
 
-The pack adds the bead type `mockup` beside the flows a depot already follows.
-A depot on the design pack's document flow keeps it. One type follows one flow,
-and the design pack's flow is for the type `design`, so a pack that reused that
+The line adds the bead type `mockup` beside the flows a depot already follows.
+A depot on the design line's document flow keeps it. One type follows one flow,
+and the design line's flow is for the type `design`, so a line that reused that
 type would have its import re-point every depot on the document flow. The type
-`mockup` is this pack's own, and an import leaves every other type's flow, routes
+`mockup` is this line's own, and an import leaves every other type's flow, routes
 and groups as they are.
 
 ## How it hangs together
@@ -90,7 +90,7 @@ shots and the stage's exit does not depend on a judgement call.
 
 - **An agent for `<depot>-designers`.** The import asks for its kind, model and
   permission arguments, as it does for any agent group it makes. The group is
-  the pack's own and not the depot's `builders`: a pack names a group together
+  the line's own and not the depot's `builders`: a line names a group together
   with its role, so naming `builders` would aim the depot's code builders at a
   designer's prompt. One designer works at a time, and `yardr group set
   <depot>-designers --limit 2` allows more.
@@ -98,7 +98,7 @@ shots and the stage's exit does not depend on a judgement call.
   reuses when the yard has them and asks for the members when it does not.
 - **A crew member called `yardmaster`**, or another that takes the name
   (`--crew yardmaster=<name>`). It hears a bead enter `pick`, a bead close, and
-  the events that need someone. The pack carries no role for it, so the
+  the events that need someone. The line carries no role for it, so the
   yardmaster keeps its prompt.
 - **On the yard's machine**, for the shots: headless Chrome (or `SHOT_CHROME`),
   `curl`, `python3` and a yardr checkout. An app screen's phone shots need a
@@ -140,10 +140,10 @@ takes `yardmaster` (`--crew yardmaster=<name>`).
 - `SETUP.md`: the operator's cards.
 - `THIRD_PARTY_NOTICES.md`: the two projects the role draws on, their pins and
   copyright lines, and both licence texts in full.
-- `test`: the pack's tests.
+- `test`: the line's tests.
 
-Files of a pack that `pack.yaml` does not name are not installed. The role and
-the stage files point at none of them, because the yard that imports the pack
+Files of a line that `pack.yaml` does not name are not installed. The role and
+the stage files point at none of them, because the yard that imports the line
 never has them.
 
 ## Vendored material
@@ -155,11 +155,11 @@ notice of its name, URL, pin and licence.
   (`anthropics/skills@ca45fc4`, Apache-2.0): the body of its `SKILL.md`, whole
   and unmodified, as the baseline of the craft. Its frontmatter is left out.
 - **taste-skill** by Leonxlnx (`Leonxlnx/taste-skill@12af471`, MIT): its method
-  in this pack's own words, and the rules of its app-screens reference for
-  dashboards, admin, settings and the like, also in this pack's own words, under
+  in this line's own words, and the rules of its app-screens reference for
+  dashboards, admin, settings and the like, also in this line's own words, under
   a notice of their own. A device it bans outright stays allowed here when a
   direction chooses it, so that three directions keep their range. Its library,
-  its other references and its scripts are not in this pack, and neither are the
+  its other references and its scripts are not in this line, and neither are the
   stylesheet and chart script the app-screens reference builds on
   (`assets/app.css`, `assets/charts.js`).
 
@@ -167,14 +167,14 @@ THIRD_PARTY_NOTICES.md has the rest.
 
 ## Runtimes
 
-The pack has no program of its own beyond `test`, which needs `sh`, `grep`,
+The line has no program of its own beyond `test`, which needs `sh`, `grep`,
 `awk` and `shasum` (or `sha256sum`). The designer's steps use `git`, `python3`
 (for `python3 -m http.server`), `curl` and `file`, and the shot script uses
 headless Chrome.
 
 ## Testing
 
-`sh .yardr/test` at the root of the repository runs `yardr pack check` and then
+`sh .yardr/test` at the root of the repository checks the line and then runs
 `webdesign/test`. The test needs no network and no secret and takes well under a
 second. It is text, so it pins what a later edit could lose without a sound:
 
@@ -189,7 +189,7 @@ second. It is text, so it pins what a later edit could lose without a sound:
   sha256, with the full commits and the copyright line;
 - each stage file has its exit line, `mockups.md` names the phone shots and the
   address of each page on the watch, and `pick.md` has the card of its moves;
-- the decisions of `pack.yaml`: the pack's own type and group, no script group,
+- the decisions of `pack.yaml`: the line's own type and group, no script group,
   the yardmaster hearing `pick` and carrying no role;
 - no role or stage file points at a file the import does not install.
 
@@ -201,13 +201,13 @@ hash in THIRD_PARTY_NOTICES.md together.
 Checked, in a scratch yard under a short temp directory, with an environment of
 nothing but `PATH` and no daemon, so that no agent could start:
 
-- `yardr pack check` and `yardr pack apply` of this directory into a depot, with
+- `yardr line check` and `yardr line apply` of this directory into a depot, with
   the answers on the command line as SETUP.md gives them. The flow prints as the
   four stages above, the installed role has no placeholder left, and the yard
   reads all three stage files and the card without a warning.
-- Checked against a depot that already follows the design pack, the plan shows
-  the design pointer, its routes and its groups as `not in the pack (would be
-  left alone)`, and `backlog` and `decisions` as shared.
+- In a depot that already follows the design line, the plan leaves the design
+  pointer, its routes and its groups alone and shows `backlog` and `decisions`
+  as shared.
 - A bead of type `mockup` walked through every move: advanced to `mockups`, a
   note with three images, `done`, the card put to a member of `decisions` with
   three options, the person's pick back to `mockups` with words, `question`,
@@ -225,7 +225,7 @@ Checked for the app-screen rules, after those:
   URL in the app-screens notice, the section's heading, each of the six rules by
   its lead, the phone shot's width setting and its `file` line, the exit's 390
   shots, and the notices' record of the reference.
-- The words are the pack's own. Everything the change added shares no run of more
+- The words are the line's own. Everything the change added shares no run of more
   than six words with taste-skill's `SKILL.md` or `references/app-screens.md` at
   the pin, and what it does share is file names, a CSS property and the role's
   own earlier wording.
@@ -270,13 +270,13 @@ Not checked:
   are settled: `pbakaus/impeccable@9fadc41` is Apache-2.0 and
   `nextlevelbuilder/ui-ux-pro-max-skill@713eef5` is MIT.
 - **The scripts and engines of taste-skill and impeccable.** They need Node 22,
-  Chrome and the network, and a pack has no key to install them with. That is a
+  Chrome and the network, and a line has no key to install them with. That is a
   change to yardr, and so a bead of the yardr depot.
 - **The app-screen stylesheet and chart script of taste-skill** (`assets/app.css`,
-  `assets/charts.js`), and its inspector (`scripts/inspect.mjs`). A pack installs
+  `assets/charts.js`), and its inspector (`scripts/inspect.mjs`). A line installs
   roles, stage files, scripts for script groups and setup notes, and has no way
   to put a stylesheet or a script in a designer's worktree; the inspector needs
-  Node and Chrome as well. The rules they serve are in the role in this pack's
+  Node and Chrome as well. The rules they serve are in the role in this line's
   own words, and the designer draws its own panels and charts.
 - **A bead type or a flow of its own for app screens.** An app screen is a
   mockup bead like a page: the designer decides which it is from the brief.
@@ -288,6 +288,6 @@ Not checked:
 - **A build step for the mockups.** A watch serves plain files and a mockup is a
   standalone page, so there is nothing to build.
 - **The type `design`.** One type follows one flow, so it stays the design
-  pack's.
+  line's.
 - **shadcn, 21st.dev Magic, Vercel's accessibility skill and superpowers
   brainstorming.** They belong to the build step, not to choosing a direction.

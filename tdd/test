@@ -189,8 +189,8 @@ ok "pack.yaml: names SETUP.md as the setup notes" $?
 # Each command is a line of its own. The blocks sit indented inside the numbered
 # steps, so a line is read without its indent.
 n=0
-for t in 'yardr pack check /path/to/yardr-packs/tdd --depot <depot>' \
-         'yardr pack apply /path/to/yardr-packs/tdd --depot <depot>' \
+for t in 'yardr line check /path/to/yardr-packs/tdd --depot <depot>' \
+         'yardr line apply /path/to/yardr-packs/tdd --depot <depot>' \
          'yardr group set <depot>-builders prompt=$HOME/.yardr/packs/tdd/roles/tdd-builder.md' \
          'yardr group set <depot>-reviewers prompt=$HOME/.yardr/packs/tdd/roles/tdd-reviewer.md' \
          'yardr depot sources <depot>' \

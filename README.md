@@ -1,5 +1,8 @@
 # yardr-packs
 
-Packs for [yardr](https://github.com/yardr-dev/yardr) that live outside it: integrations, sources and tools a yard imports with `yardr pack apply <directory>`. Each directory at the top is one pack with a `pack.yaml`; its README says what it does and `SETUP.md` what its operator sets up.
+Connectors and lines for [yardr](https://github.com/yardr-dev/yardr) that live outside it. Each directory at the top is one connector or line, with a `pack.yaml`. Its README says what it does and `SETUP.md` walks the operator through setup.
 
-Nothing here is part of yardr itself. A pack's programs are written in whatever language fits them; `.yardr/test` runs `yardr pack check` and each pack's own `test` program.
+- Apply a connector to a yard with `yardr connector apply <directory>`.
+- Apply a line to a depot with `yardr line apply <directory> --depot <depot>`.
+
+Programs can use whatever language fits them. `.yardr/test` runs yardr's check on each connector or line, then runs its own `test` program if it has one.

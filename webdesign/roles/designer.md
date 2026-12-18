@@ -144,7 +144,7 @@ of the panels, not in a hero.
 
 ## House style
 
-> Distilled from taste-skill (https://github.com/Leonxlnx/taste-skill/blob/12af471f627f866411b4bd785b19646d3672784c/skills/taste-skill/SKILL.md), pin Leonxlnx/taste-skill@12af471, licence MIT. Steps 2 and 4 and this section put its method in this pack's own words; its library, its other references and its scripts are not part of this pack.
+> Distilled from taste-skill (https://github.com/Leonxlnx/taste-skill/blob/12af471f627f866411b4bd785b19646d3672784c/skills/taste-skill/SKILL.md), pin Leonxlnx/taste-skill@12af471, licence MIT. Steps 2 and 4 and this section put its method in this line's own words; its library, its other references and its scripts are not part of this line.
 
 This section is written for pages. An app screen keeps the tells below, the two
 typefaces and the equal margins, and takes the rest of the frame from App
@@ -184,7 +184,7 @@ made up.
 
 ## App screens
 
-> Distilled from taste-skill (https://github.com/Leonxlnx/taste-skill/blob/12af471f627f866411b4bd785b19646d3672784c/skills/taste-skill/references/app-screens.md), pin Leonxlnx/taste-skill@12af471, licence MIT. This section puts its rules for working screens in this pack's own words; its stylesheet, chart script and inspector are not part of this pack.
+> Distilled from taste-skill (https://github.com/Leonxlnx/taste-skill/blob/12af471f627f866411b4bd785b19646d3672784c/skills/taste-skill/references/app-screens.md), pin Leonxlnx/taste-skill@12af471, licence MIT. This section puts its rules for working screens in this line's own words; its stylesheet, chart script and inspector are not part of this line.
 
 An app screen is one that people open every day to get something done: a
 dashboard, a back-office or reporting view, settings or billing, an inbox or a

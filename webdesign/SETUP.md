@@ -1,12 +1,12 @@
-# Setting up the webdesign pack
+# Setting up the webdesign line
 
-The pack adds the bead type `mockup` to a git depot. A brief goes in. A designer
+The line adds the bead type `mockup` to a git depot. A brief goes in. A designer
 agent makes three standalone HTML pages in three different directions, shoots
 them, and puts the shots on a note, and a person picks one. Nothing is built for
 real and nothing lands. This file is the operator's steps.
 
-The commands call the depot `web` and the pack's directory (the `webdesign`
-directory of the yardr-packs checkout) `<pack dir>`. Change both to yours.
+The commands call the depot `web` and the line's directory (the `webdesign`
+directory of the yardr-packs checkout) `<line dir>`. Change both to yours.
 
 The designer's shots need four things on the yard's machine: headless Chrome
 (Google Chrome in `/Applications`, `google-chrome` or `chromium` on the PATH, or
@@ -53,13 +53,13 @@ edge that gives one, and the path `/preview/<app>/` on the yard otherwise.
    ```
 2. **What the import would do.** Nothing is written:
    ```sh
-   yardr pack check <pack dir> --depot web
+   yardr line check <line dir> --depot web
    ```
    It lists the flow `webdesign.mockup`, the pointer that makes it the flow of
    type `mockup`, the routes of its stages, the group `web-designers` and the
-   questions the next step asks. A depot that follows the design pack's document
+   questions the next step asks. A depot that follows the design line's document
    flow keeps it: that flow is for the type `design`, and this one is for
-   `mockup`. Read the `crew` lines too. The pack sets the kinds of event the
+   `mockup`. Read the `crew` lines too. The line sets the kinds of event the
    yardmaster hears to `attention` and replaces a longer list it had, and the
    plan shows that as a change of `on`.
 3. **Import it.** The import asks which agent runs `web-designers`: its kind, its
@@ -68,12 +68,12 @@ edge that gives one, and the path `/preview/<app>/` on the yard otherwise.
    and model that read images, and the permission arguments your builders have.
    With none, it stops at every permission prompt.
    ```sh
-   yardr pack apply <pack dir> --depot web
+   yardr line apply <line dir> --depot web
    ```
    To answer on the command line instead of at the prompts (the kind and model
    are an example):
    ```sh
-   yardr pack apply <pack dir> --depot web --yes --bind designers=claude:opus
+   yardr line apply <line dir> --depot web --yes --bind designers=claude:opus
    ```
    The groups `backlog` and `decisions` are the yard's two people groups, and the
    import reuses a yard's own. They hold the people who ready a brief and who
@@ -82,11 +82,11 @@ edge that gives one, and the path `/preview/<app>/` on the yard otherwise.
    whose crew member is not called `yardmaster` says which one takes it, with
    `--crew yardmaster=<name>`. An agent group the yard already has can take the
    designers' place, with `--group designers=<group>`: its own prompt stays, and
-   the pack's role is installed and read by nobody.
+   the line's role is installed and read by nobody.
 4. **Make a bead.** The brief is the bead's body: the subject, the audience, the
    primary job, the page, reference sites, what the brief fixes and what is not
    wanted. The stage file of `backlog` lists them and is shown to whoever opens
-   the bead. The type `mockup` follows this pack's flow, which starts in
+   the bead. The type `mockup` follows this line's flow, which starts in
    `backlog`:
    ```sh
    yardr bead create "Three directions for the shop's landing page" --depot web --type mockup -b "<the brief>"

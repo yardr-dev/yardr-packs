@@ -134,9 +134,9 @@ done
 # after the import: step 1 names it and says which API an older yardr refuses
 # the pack for, and no step gives the shell line that found Chrome by hand.
 step1=$(sed -n '/^1\. \*\*The machine\.\*\*/,/^2\. \*\*/p' SETUP.md)
-printf '%s\n' "$step1" | grep -qF 'yardr pack needs visuals'
+printf '%s\n' "$step1" | grep -qF 'yardr line needs visuals'
 ok "SETUP.md step 1: names yardr pack needs visuals" $?
-printf '%s\n' "$step1" | grep -qF 'pack API 9'
+printf '%s\n' "$step1" | grep -qF 'requires API 9'
 ok "SETUP.md step 1: says the pack is API 9, which an older yardr refuses" $?
 ! has SETUP.md 'command -v google-chrome'
 ok "SETUP.md: gives no shell line to find Chrome by hand" $?

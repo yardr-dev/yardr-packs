@@ -129,7 +129,7 @@ A still has one glance to land. These hold in every direction:
   larger headline, a larger figure), on complete content, on artwork drawn for
   this subject, or on a flat field of colour;
 - the file is the brief's size exactly: art meant to bleed runs to the file's
-  edge. A printer's bleed past trim is beyond this pack; the PDF is the trim
+  edge. A printer's bleed past trim is beyond this line; the PDF is the trim
   size.
 
 Tells that fail a direction unless its idea chose them and the note says so: a

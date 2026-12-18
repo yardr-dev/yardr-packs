@@ -1,16 +1,16 @@
 # Tdd
 
-A pack for a depot that wants its beads built by test-driven development. A
+A line for a depot that wants its beads built by test-driven development. A
 builder writes a test that fails for the bead's reason and commits it alone,
 makes it pass, and cleans up last. A reviewer checks in the branch's history
-that the test came first and failed before the change. The pack adds those two
+that the test came first and failed before the change. The line adds those two
 roles and nothing else. Nothing here is compiled into yardr; apply it with:
 
 ```sh
-yardr pack apply /path/to/yardr-packs/tdd --depot <depot>
+yardr line apply /path/to/yardr-packs/tdd --depot <depot>
 ```
 
-`yardr pack check` with the same arguments shows what the import would do and
+`yardr line check` with the same arguments shows what the import would do and
 writes nothing. In a depot the starter set up the import alone does not change
 who builds: SETUP.md has the two commands that do, and
 [Applying it](#applying-it-to-a-depot) says why.
@@ -86,10 +86,11 @@ existing rule on the tests of what you doubt.
 ## Applying it to a depot
 
 A depot the starter set up has `<depot>-builders` and `<depot>-reviewers`. The
-import finds them, installs the roles, and keeps the groups' prompts: an import
-never takes over a group another pack made, and `pack check` says `kept: prompt`
-for each. The prompt is a path, so SETUP.md gives the two `yardr group set`
-commands that point the groups at these roles, and the two that point them back.
+import finds them, installs the roles and keeps the groups' prompts. An import
+never takes over a group another line made, so `yardr line check` says
+`kept: prompt` for each. The prompt is a path, so SETUP.md gives the two
+`yardr group set` commands that point the groups at these roles and the two
+that point them back.
 The security reviewers keep the starter's role.
 
 Each role is the starter's builder or reviewer in full with one section added
@@ -99,12 +100,12 @@ fix-forward and hand-over rules all hold. They were copied from yardr 470c61cf.
 When the starter's roles change, these copies need the same change, and
 `tdd/test` fails when a line of the starter's rules goes missing from either.
 
-The pack names the crew member `yardmaster`, because the roles tell an agent to
+The line names the crew member `yardmaster`, because the roles tell an agent to
 mail it, and carries no role for it: the yardmaster keeps the prompt it has.
 It sets the kinds of event the yardmaster hears to the starter's `attention`, and
-names no stage, since the pack has none. No group has a limit, so a depot's own
+names no stage, since the line has none. No group has a limit, so a depot's own
 stay. In a depot with no builders and reviewers the import asks for their agent
-as it does for any new group, but this pack has no flow that would send them
+as it does for any new group, but this line has no flow that would send them
 work, so set the depot up from the starter first.
 
 ## Left out

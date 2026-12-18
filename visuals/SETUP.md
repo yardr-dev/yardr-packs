@@ -1,12 +1,12 @@
-# Setting up the visuals pack
+# Setting up the visuals line
 
-The pack adds the bead type `visual` to a git depot. A brief goes in: what the
+The line adds the bead type `visual` to a git depot. A brief goes in: what the
 visual is and how big. A designer agent composes three directions at that exact
 size, shoots them, and puts the shots on a note, and a person picks one and
 holds the finished file. Nothing lands. This file is the operator's steps.
 
-The commands call the depot `studio` and the pack's directory (the `visuals`
-directory of the yardr-packs checkout) `<pack dir>`. Change both to yours.
+The commands call the depot `studio` and the line's directory (the `visuals`
+directory of the yardr-packs checkout) `<line dir>`. Change both to yours.
 
 The designer's shots need two things on the yard's machine: headless Chrome
 (Google Chrome in `/Applications`, `google-chrome`, `google-chrome-stable`,
@@ -26,11 +26,11 @@ is linked to an edge that gives one, and the path `/preview/<app>/` on the yard
 otherwise.
 
 1. **The machine.** The shots call headless Chrome and `python3` (3.9 or
-   later), and the pack's `needs` name both, so the yard can say when one is
-   missing: the plan of step 2, `yardr pack needs visuals` (step 3) and
-   `yardr doctor` each do. The pack is written for pack API 9, which yardr
-   reads from 28 November 2026 (yardr fdac3ba; v0.20.0 and older read up to API
-   8). A yardr older than that refuses the pack and says to upgrade yardr. The
+   later), and the line's `needs` name both, so the yard can say when one is
+   missing: the plan of step 2, `yardr line needs visuals` (step 3) and
+   `yardr doctor` each do. The line requires API 9, which yardr reads from
+   28 November 2026 (yardr fdac3ba). Versions up to v0.20.0 read only up to
+   API 8, so they refuse the line and say to upgrade yardr. The
    command below prints the first line of the page on the watch, and on a yardr
    that has no watch says `no doc named "watch"`. Its designers get no
    `opens at` line from the command, and put what it printed on their notes in
@@ -42,14 +42,14 @@ otherwise.
    ```
 2. **What the import would do.** Nothing is written:
    ```sh
-   yardr pack check <pack dir> --depot studio
+   yardr line check <line dir> --depot studio
    ```
    It lists the flow `visuals.visual`, the pointer that makes it the flow of
    type `visual`, the routes of its stages, the group `studio-visual-designers`,
    the two needs and the questions the next step asks. A need is `ok` where the
    machine has the program and `missing` where it has none; `python3` shows
    `not run` in place of `ok`, because its version check runs once the line is
-   imported. A depot that follows the webdesign pack's mockup flow keeps it:
+   imported. A depot that follows the webdesign line's mockup flow keeps it:
    that flow is for the type `mockup`, and this one is for `visual`. Read the
    `crew` lines too: the `yardmaster` itself is unchanged, and the plan creates
    its two subscriptions, a bead entering `pick` and a bead closing.
@@ -59,12 +59,12 @@ otherwise.
    pick a kind and model that read images, and the permission arguments your
    builders have. With none, it stops at every permission prompt.
    ```sh
-   yardr pack apply <pack dir> --depot studio
+   yardr line apply <line dir> --depot studio
    ```
    To answer on the command line instead of at the prompts (the kind and model
    are an example):
    ```sh
-   yardr pack apply <pack dir> --depot studio --yes --bind visual-designers=claude:opus
+   yardr line apply <line dir> --depot studio --yes --bind visual-designers=claude:opus
    ```
    The groups `backlog` and `decisions` are the yard's two people groups, and the
    import reuses a yard's own. They hold the people who ready a brief and who
@@ -73,7 +73,7 @@ otherwise.
    whose crew member is not called `yardmaster` says which one takes it, with
    `--crew yardmaster=<name>`. An agent group the yard already has can take the
    designers' place, with `--group visual-designers=<group>`: its own prompt
-   stays, and the pack's role is installed and read by nobody. The import ends
+   stays, and the line's role is installed and read by nobody. The import ends
    with a line for each need the machine lacks. To check again, after
    installing one, run the command below. It reads the yard's record of the
    line, so it works once the line is imported: before that it says
@@ -81,13 +81,13 @@ otherwise.
    need, and the version `python3` printed beside its `ok`; a `python3` older
    than 3.9 shows `missing` with its reason, `(python3 is older than 3.9)`:
    ```sh
-   yardr pack needs visuals
+   yardr line needs visuals
    ```
 4. **Make a bead.** The brief is the bead's body: the format, the size (exact
    pixels for screen, the trim size for print), the subject, the audience, the
    job, the words, what the brief fixes, reference work and what is not wanted.
    The stage file of `backlog` lists them and is shown to whoever opens the
-   bead. The type `visual` follows this pack's flow, which starts in
+   bead. The type `visual` follows this line's flow, which starts in
    `backlog`:
    ```sh
    yardr bead create "Three directions for the fete poster" --depot studio --type visual -b "<the brief>"

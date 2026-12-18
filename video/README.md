@@ -7,10 +7,10 @@ frame contact sheet, and the person holds the MP4. Nothing lands. Nothing here
 is compiled into yardr; apply it with:
 
 ```sh
-yardr pack apply <line dir> --depot <depot>
+yardr line apply <line dir> --depot <depot>
 ```
 
-`yardr pack check <line dir> --depot <depot>` shows what the import would do
+`yardr line check <line dir> --depot <depot>` shows what the import would do
 first, and writes nothing. `SETUP.md` is the operator's steps.
 
 The line adds the bead type `video` beside the flows a depot already follows.
@@ -50,9 +50,9 @@ the base.
 - **Machine tools (`needs`, `api: 9`):** `git`, `node`, `npm`, `ffmpeg`,
   `ffprobe`, and `chrome` (`SHOT_CHROME`, `google-chrome`,
   `google-chrome-stable`, `chromium`, `chromium-browser`, or macOS Google
-  Chrome). Missing tools show in `pack check`, `pack apply`, `yardr pack needs`
-  and `yardr doctor`, and the yardmaster can offer an install card for the
-  machine. The machine also needs network access to install Remotion from npm
+  Chrome). `yardr line check`, `yardr line apply`, `yardr line needs video` and
+  `yardr doctor` report missing tools. The yardmaster can offer an install card
+  for the machine. It also needs network access to install Remotion from npm
   and clone `Vincentwei1021/video-shotcraft` (Apache-2.0) at its pinned commit.
 
 **Remotion licence.** Remotion is under its own licence
@@ -81,7 +81,7 @@ stage files point at them.
 
 ## Testing
 
-`sh .yardr/test` at the repository root runs `yardr pack check` and `video/test`.
+`sh .yardr/test` at the repository root checks the line and runs `video/test`.
 The test needs no network and no secret and finishes in well under a second. It
 pins the stage summaries, the `pick.md` moves card, `film.md`'s outcomes,
 `--ignore-scripts`, pinned shot-library commit and MP4 output path, `pack.yaml`'s
@@ -101,5 +101,5 @@ no role or stage file links to uninstalled files.
   git`, and Remotion's version is pinned in each film's lockfile.
 - **An install command in the line.** Missing tools are declared in `needs`, and
   the yardmaster writes the install card for the machine at apply time.
-- **The `visuals` line's own `needs`.** That is separate work from this pack.
+- **The `visuals` line's own `needs`.** That is separate work from this line.
 - **Landing anything on a base.** There is no assembly stage by design.

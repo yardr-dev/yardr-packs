@@ -1,23 +1,23 @@
 # Visuals
 
-A pack for a yard that wants finished visuals from agents: posters, social
+A line for a yard that wants finished visuals from agents: posters, social
 cards, covers, slides. A brief goes in, three directions come out, each
 composed at the brief's exact size with a picture of it, and a person picks
 one and holds the finished file. Nothing lands. Nothing here is compiled into
 yardr; apply it with:
 
 ```sh
-yardr pack apply /path/to/yardr-packs/visuals --depot <depot>
+yardr line apply /path/to/yardr-packs/visuals --depot <depot>
 ```
 
-`yardr pack check /path/to/yardr-packs/visuals --depot <depot>` shows what the
+`yardr line check /path/to/yardr-packs/visuals --depot <depot>` shows what the
 import would do first, and writes nothing. SETUP.md is the operator's steps.
 
-The pack adds the bead type `visual` beside the flows a depot already follows.
-A depot on the webdesign pack's mockup flow keeps it. One type follows one
-flow, and the webdesign pack's flow is for the type `mockup`, so a pack that
+The line adds the bead type `visual` beside the flows a depot already follows.
+A depot on the webdesign line's mockup flow keeps it. One type follows one
+flow, and the webdesign line's flow is for the type `mockup`, so a line that
 reused that type would have its import re-point every depot on the mockup flow.
-The type `visual` is this pack's own, and an import leaves every other type's
+The type `visual` is this line's own, and an import leaves every other type's
 flow, routes and groups as they are.
 
 ## How it hangs together
@@ -84,7 +84,7 @@ shots are the record.
 
 - **An agent for `<depot>-visual-designers`.** The import asks for its kind,
   model and permission arguments, as it does for any agent group it makes. The
-  group is the pack's own and not the depot's `builders`: a pack names a group
+  group is the line's own and not the depot's `builders`: a line names a group
   together with its role, so naming `builders` would aim the depot's code
   builders at a designer's prompt. One designer works at a time, and
   `yardr group set <depot>-visual-designers --limit 2` allows more.
@@ -92,20 +92,18 @@ shots are the record.
   reuses when the yard has them and asks for the members when it does not.
 - **A crew member called `yardmaster`**, or another that takes the name
   (`--crew yardmaster=<name>`). It hears a bead enter `pick`, a bead close, and
-  the events that need someone. The pack carries no role for it, so the
+  the events that need someone. The line carries no role for it, so the
   yardmaster keeps its prompt.
 - **On the yard's machine**, for the shots: headless Chrome (Google Chrome in
   `/Applications`, `google-chrome`, `google-chrome-stable`, `chromium` or
   `chromium-browser` on the PATH, or a path in `SHOT_CHROME`), `python3` (3.9
   or later) and a yardr checkout to read. The directions load their typefaces
   from CDNs, so the machine needs the network while a designer works. The
-  first two are the pack's `needs`: `pack check`, `pack apply`, `yardr pack
-  needs visuals` and `yardr doctor` report when a program is missing.
-- **A yardr that reads pack API 9**, for `needs` (yardr fdac3ba, 28 November
-  2026, and after). A yardr that reads less refuses the pack and says to
-  upgrade yardr: v0.20.0 and older read up to API 8, and say `api: this pack is
-  written for pack API 9, and this yardr reads up to 8: upgrade yardr (yardr
-  upgrade)`.
+  line lists Chrome and Python in `needs`. `yardr line check`, `yardr line apply`,
+  `yardr line needs visuals` and `yardr doctor` report when a program is missing.
+- **A yardr that reads API 9**, for `needs` (yardr fdac3ba, 28 November
+  2026, and after). Versions up to v0.20.0 read only up to API 8, so they
+  refuse the line and suggest `yardr upgrade`.
 - **A yardr with `yardr preview watch`**, for the watch (yardr d06d62f, 11
   November 2026, and after). `yardr docs watch` prints its page on a yardr that
   has the command and names the pages it has on one that does not. On an older
@@ -138,21 +136,21 @@ also the members of `backlog` and `decisions`
 - `roles/visual-designer.md`: the designer's role. It holds the work in five
   steps, the house style for composed stills, and the exact-size mechanics.
 - `SETUP.md`: the operator's cards.
-- `test`: the pack's tests.
+- `test`: the line's tests.
 
-Files of a pack that `pack.yaml` does not name are not installed. The role and
-the stage files point at none of them, because the yard that imports the pack
+Files of a line that `pack.yaml` does not name are not installed. The role and
+the stage files point at none of them, because the yard that imports the line
 never has them.
 
 ## Runtimes
 
-The pack has no program of its own beyond `test`, which needs `sh` and `grep`.
+The line has no program of its own beyond `test`, which needs `sh` and `grep`.
 The designer's steps use `git`, `file`, headless Chrome run directly and
 `python3` (3.9 or later, for the print wrapper of an SVG direction).
 
 ## Testing
 
-`sh .yardr/test` at the root of the repository runs `yardr pack check` and then
+`sh .yardr/test` at the root of the repository checks the line and then runs
 `visuals/test`. The test needs no network and no secret and takes well under a
 second. It is text, so it pins what a later edit could lose without a sound:
 
@@ -163,13 +161,13 @@ second. It is text, so it pins what a later edit could lose without a sound:
 - each stage file has its exit line, `directions.md` names the finished PNG and
   PDF, the role's distinctness rule and the address of each file on the watch,
   `backlog.md` names the size, and `pick.md` has the card of its moves;
-- the decisions of `pack.yaml`: the pack's own type and group, no script group,
+- the decisions of `pack.yaml`: the line's own type and group, no script group,
   the yardmaster hearing `pick` and carrying no role;
 - `api: 9` and the two `needs`: chrome with `SHOT_CHROME`, then the names and
   the macOS application the role looks for it under, and python3 with its check
   from 3.9;
-- `SETUP.md` step 1 names `yardr pack needs visuals` and the API an older
-  yardr refuses the pack for, and no step gives a shell line to find Chrome by
+- `SETUP.md` step 1 names `yardr line needs visuals` and the API an older
+  yardr refuses the line for, and no step gives a shell line to find Chrome by
   hand;
 - no role or stage file points at a file the import does not install.
 
@@ -179,14 +177,13 @@ Checked, in a scratch yard under a short temp directory, with an environment of
 nothing but `HOME` and `PATH`, hand-walked throughout so that no agent started
 (the trial played designer and person by hand):
 
-- `yardr pack check` and `yardr pack apply` of this directory into a depot, with
+- `yardr line check` and `yardr line apply` of this directory into a depot, with
   the answers on the command line as SETUP.md gives them. The flow prints as the
   four stages above, the installed role has no placeholder left, and the yard
   reads all three stage files and the card without a warning.
-- Checked against a depot that already follows the webdesign pack, the plan
-  shows the mockup pointer, its routes and its groups as
-  `not in the pack (would be left alone)`, and `backlog` and `decisions` as
-  `unchanged`. Against a fresh yard the plan instead creates `backlog` and
+- In a depot that already follows the webdesign line, the plan leaves the
+  mockup pointer, its routes and its groups alone and shows `backlog` and
+  `decisions` as `unchanged`. In a fresh yard the plan creates `backlog` and
   `decisions` and asks for their members, and creates the yardmaster's two
   subscriptions with the `yardmaster` itself `unchanged`.
 - Two beads of type `visual` walked from a brief to three direction files with
@@ -206,14 +203,14 @@ nothing but `HOME` and `PATH`, hand-walked throughout so that no agent started
   role, an exit line, the pick card, and a link to a file the import leaves
   behind.
 - `needs`, in a scratch yard of its own (`env -i`, its own home) on yardr
-  c7e3597, main after yardr-nh0r. `pack check` lists `chrome: ok` and
+  c7e3597, main after yardr-nh0r. The import plan lists `chrome: ok` and
   `python3: not run (its check runs when the line is applied)`. After the
-  import `yardr pack needs visuals` says `ok` for chrome and `ok 3.9.6`
+  import the needs report says `ok` for chrome and `ok 3.9.6`
   (Xcode's python3) or `ok 3.14.6` for python3. With no python3 on the PATH it
   says `missing`, as the import's last line and `yardr doctor`'s note do. Before
   the import it says `no imported line named "visuals"`. yardr v0.20.0, built
-  from its tag, refuses the pack at `api:` with `this pack is written for pack
-  API 9, and this yardr reads up to 8`.
+  from its tag, refuses the line at `api:` because it requires API 9 and
+  that version of yardr reads only up to API 8.
 - The new rows of the test break on each of 12 changes made to a copy, one at a
   time: `api: 9`, the `needs` key, chrome's name, its `env`, a name dropped from
   its `any` list, its macOS path, python3's name, its 3.9 floor, SETUP.md
@@ -239,12 +236,11 @@ Not checked:
 
 ## Left out
 
-- **Generated images and any image model.** A picture the machine dreams up is a
-  source pack of its own, later, added on without changing this one. This pack
-  composes: type, layout, shapes, charts.
+- **Generated images and any image model.** A separate connector could supply
+  generated images later. This line composes type, layouts, shapes and charts.
 - **A dir depot version**, for people with no repository.
 - **Brand kits kept between beads.** Each bead carries what its brief fixes.
-- **Video and motion.** A still is what this pack holds.
+- **Video and motion.** A still is what this line holds.
 - **Landing anything on a base.** There is no assembly by design.
 - **A printer's bleed past trim.** The file is the trim size exactly; full-bleed
   art runs to its edge.

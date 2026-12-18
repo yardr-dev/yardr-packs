@@ -12,16 +12,16 @@ Replace `<depot>` with your depot's name and `<line dir>` with the path to this
    group `<depot>-video-makers`, the `yardmaster` subscriptions and the six
    `needs`:
    ```sh
-   yardr pack check <line dir> --depot <depot>
+   yardr line check <line dir> --depot <depot>
    ```
 2. **Import the line.** Pick an agent kind and model that run shell commands
    and read PNG images, with the permission arguments your builders use:
    ```sh
-   yardr pack apply <line dir> --depot <depot>
+   yardr line apply <line dir> --depot <depot>
    ```
    Or answer non-interactively:
    ```sh
-   yardr pack apply <line dir> --depot <depot> --yes --bind video-makers=<kind>[:<model>]
+   yardr line apply <line dir> --depot <depot> --yes --bind video-makers=<kind>[:<model>]
    ```
    Where the yard does not yet have `backlog`, `decisions` or `yardmaster`, add
    `--members backlog= --members decisions=<person>` or
@@ -30,7 +30,7 @@ Replace `<depot>` with your depot's name and `<line dir>` with the path to this
    `ffmpeg`, `ffprobe`, `chrome`) as `ok` or `missing`; where one is missing,
    the yardmaster can offer an install card for this machine:
    ```sh
-   yardr pack needs video
+   yardr line needs video
    ```
 4. **Create a video bead and send it to `film`.** The body is the brief (format,
    size, rate, length, subject, audience, material, words, brand tokens, sound
