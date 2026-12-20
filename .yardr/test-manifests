@@ -1,0 +1,54 @@
+#!/bin/sh
+# Exercise the gate itself, including the landing's copy outside the tree.
+set -eu
+unset CDPATH
+tmp=$(mktemp -d)
+trap 'rm -rf "${tmp:?}"' EXIT
+mkdir -p "$tmp/tree/.yardr" "$tmp/tree/service" "$tmp/copy" "$tmp/empty"
+cp "$(dirname "$0")/test" "$tmp/tree/.yardr/test"
+cp "$tmp/tree/.yardr/test" "$tmp/copy/test"
+export YARDR="$tmp/check"
+cat >"$YARDR" <<'EOF'
+#!/bin/sh
+echo "$*" >> calls
+EOF
+chmod +x "$YARDR"
+
+# With no pack.yaml, a run by path must still find its own root.
+cd "$tmp"
+touch tree/service/connector.yaml
+sh tree/.yardr/test
+echo 'connector check ./service' | diff - tree/calls
+
+cd tree
+mkdir old flow
+touch old/pack.yaml flow/line.yaml
+: > calls
+YARDR_LANDING=1 sh ../copy/test
+sort calls >actual
+diff - actual <<'EOF'
+connector check ./service
+line check ./flow
+pack check ./old
+EOF
+
+# An ambiguous directory counts once and gets no check.
+touch service/line.yaml
+: > calls
+rc=0
+sh ../copy/test >out 2>&1 || rc=$?
+[ "$rc" = 1 ]
+grep -qF 'more than one manifest in service' out
+grep -qFx 'test: sh .yardr/test: FAIL, 3 entries; failed: service' out
+sort calls >actual
+diff - actual <<'EOF'
+line check ./flow
+pack check ./old
+EOF
+
+cd ../empty
+rc=0
+sh ../copy/test >out 2>&1 || rc=$?
+[ "$rc" = 1 ]
+grep -qF 'nothing matches */pack.yaml, */connector.yaml or */line.yaml' out
+echo 'test: manifest discovery and checks ok'

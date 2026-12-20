@@ -3,37 +3,37 @@
 # it in their worktree before they hand on, and a bead lands only when it
 # exits 0 on what lands.
 #
-# Every directory at the top with a pack.yaml is a pack. For each, yardr pack
-# check reads the pack and refuses a broken one; and a pack that has an
-# executable program named test beside its pack.yaml has that run, in
-# whatever language it is written: the gate knows nothing of languages. A
-# pack's test must need no network and no secret, and must exit 0 in seconds.
+# Every directory at the top with a pack.yaml, connector.yaml or line.yaml
+# is an entry. The gate runs yardr <kind> check for its one manifest, then
+# runs the executable named test beside the manifest if there is one. Tests
+# may use any language, must need no network or secret and must exit 0 in seconds.
 #
 # The root is the directory above the one this script sits in, when that has
-# a pack at its top, so that a run by path works from anywhere; otherwise it
+# an entry at its top, so that a run by path works from anywhere; otherwise it
 # is the working directory. The landing needs the second: it runs a copy of
 # this script from a temporary file, where $0 names no repository, with the
 # worktree as its working directory. A root that cannot be entered ends the
 # run with 2, which merge-local takes for a run that could not be made and
-# holds the bead on. A root with no pack in it ends the run with 1, naming the
+# holds the bead on. A root with no entry in it ends the run with 1, naming the
 # root, because a run that checked nothing is no pass.
 #
-# A pack that names a depot's own things (flows, groups, crew) is refused by a
-# bare pack check, which wants the depot the pack would be imported into. The
-# gate does not tell which packs those are: it checks every pack bare, and only
-# when yardr answers with that very refusal checks the pack again with --depot
-# scratch, in a yard of its own. That yard is made once, in a temporary
-# directory, by the first pack that needs it, and removed when the gate exits.
-# Any other failure, and the second check's, fails the pack. The operator's
-# yard is never named.
+# A line that names a depot's own things (flows, groups, crew) needs a depot
+# even under pack.yaml. Only when yardr asks for one does the gate retry with
+# --depot scratch in a yard of its own. The first line that needs it makes
+# that yard in a temporary directory, removed when the gate exits. Any other
+# failure, and the second check's, fails the entry.
 set -e
 # cd looks a relative name up through CDPATH first, and .yardr/.. is one: with
 # CDPATH set, the run could land in another checkout and pass on that one's
-# packs.
+# entries.
 unset CDPATH
-root=$(dirname "$0")/..
-set -- "$root"/*/pack.yaml
-[ -e "$1" ] || root=.
+here=$(dirname "$0")/..
+root=.
+for p in "$here"/*/pack.yaml "$here"/*/connector.yaml "$here"/*/line.yaml; do
+  [ -e "$p" ] || continue
+  root=$here
+  break
+done
 cd "$root" || exit 2
 YARDR=${YARDR:-$(command -v yardr || echo yardr)}
 rc=0 n=0 failed=''
@@ -69,8 +69,8 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
 
-# scratch_yard makes the scratch yard if no pack has needed it yet, and says
-# whether it is there. It tries once: a pack that comes after a try that failed
+# scratch_yard makes the scratch yard if no line has needed it yet, and says
+# whether it is there. It tries once: a line that comes after a try that failed
 # is told the same reason ($scratch_why), and no second yard is made.
 scratch_yard() {
   case $scratch_up in yes) return 0 ;; no) return 1 ;; esac
@@ -91,44 +91,49 @@ scratch_yard() {
   [ "$scratch_up" = yes ]
 }
 
-for p in */pack.yaml; do
-  [ -e "$p" ] || continue
-  d=${p%/pack.yaml}
-  n=$((n + 1))
-  # A bare word is a pack's name, never tried as a directory: the
-  # directory is named with its separator (pack check --help).
-  if "$YARDR" pack check "./$d" >/dev/null 2>"$d/.check.err"; then
-    echo "test: $d: pack check ok"
-  elif grep -qE \
+# Count each directory once, even if it has conflicting manifests.
+for dir in */; do
+  d=${dir%/}
+  kind=''
+  for manifest in pack.yaml connector.yaml line.yaml; do
+    [ -e "$d/$manifest" ] || continue
+    if [ -n "$kind" ]; then
+      echo "test: more than one manifest in $d" >&2
+      rc=1; add_failed "$d"
+      continue 2
+    fi
+    kind=${manifest%.yaml}
+    n=$((n + 1))
+  done
+  [ -n "$kind" ] || continue
+
+  # A bare word names a repository entry. Use ./ to check the local directory.
+  if "$YARDR" "$kind" check "./$d" >/dev/null 2>"$d/.check.err"; then
+    echo "test: $d: $kind check ok"
+  elif [ "$kind" != connector ] && grep -qE \
     -e '^yardr: required flag\(s\) "depot" not set$' \
     -e '^yardr: (line|frame) [^ ]+ is valid; it has flows, groups or crew, so it is checked and applied against a depot: name one with --depot <depot> \(yardr depot list\)$' \
     "$d/.check.err"; then
-    # yardr's refusal to check bare a pack that names a depot's own things
-    # (checkDepot, internal/cli/pack.go in yardr), which is no fault of the
-    # pack. Match that refusal whole in both wordings. The older wording is
-    # literally: yardr: required flag(s) "depot" not set. Today's wording
-    # names the pack as a line or frame (a connector is refused a depot,
-    # never the lack of one). Other stderr lines, such as the notice that
-    # pack is now line and connector, are ignored. Any other failure, or a
-    # refusal reworded a third time, stands as the bare check's.
+    # Match the whole refusal in both wordings so any other error stands
+    # as the bare check's (checkDepot, internal/cli/pack.go in yardr).
     if ! scratch_yard; then
-      echo "test: $d: pack check needs a depot, and the scratch yard for it could not be made:"
+      echo "test: $d: $kind check needs a depot, and the scratch yard for it could not be made:"
       printf '%s\n' "$scratch_why" | sed 's/^/  /'; rc=1; add_failed "$d"
-    elif yrun pack check "./$d" --depot scratch >/dev/null 2>"$d/.check.err"; then
-      echo "test: $d: pack check ok (with --depot scratch)"
+    elif yrun "$kind" check "./$d" --depot scratch >/dev/null 2>"$d/.check.err"; then
+      echo "test: $d: $kind check ok (with --depot scratch)"
     else
-      echo "test: $d: pack check --depot scratch failed:"; sed 's/^/  /' "$d/.check.err"; rc=1; add_failed "$d"
+      echo "test: $d: $kind check --depot scratch failed:"; sed 's/^/  /' "$d/.check.err"; rc=1; add_failed "$d"
     fi
   else
-    echo "test: $d: pack check failed:"; sed 's/^/  /' "$d/.check.err"; rc=1; add_failed "$d"
+    echo "test: $d: $kind check failed:"; sed 's/^/  /' "$d/.check.err"; rc=1; add_failed "$d"
   fi
   rm -f "$d/.check.err"
   if [ -x "$d/test" ]; then
     if (cd "$d" && ./test); then echo "test: $d/test ok"; else echo "test: $d/test failed"; rc=1; add_failed "$d/test"; fi
   fi
 done
-# A root with no pack checked nothing, and that is no pass. Name the root, so
+# A root with no entry checked nothing, and that is no pass. Name the root, so
 # that a wrong one is plain in the log.
-if [ "$n" = 0 ]; then echo "test: no pack under $PWD: nothing matches */pack.yaml" >&2; rc=1; fi
-if [ "$rc" = 0 ]; then echo "test: sh .yardr/test: pass, $n packs"; else echo "test: sh .yardr/test: FAIL, $n packs; failed: $failed"; fi
+if [ "$n" = 0 ]; then echo "test: no entries under $PWD: nothing matches */pack.yaml, */connector.yaml or */line.yaml" >&2; rc=1; fi
+if [ "$rc" = 0 ]; then echo "test: sh .yardr/test: pass, $n entries"; else echo "test: sh .yardr/test: FAIL, $n entries; failed: $failed"; fi
 exit $rc
