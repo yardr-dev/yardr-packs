@@ -241,7 +241,7 @@ instance changes.
     `base` to `https://gitlab.example.com/api/v4`, `link.host` to
     `gitlab.example.com`, and the two `fixed` templates under `link` to the
     same host. Apply the copy instead. A second instance is a second copy
-    under another source name, which also changes `name` in `pack.yaml` and
+    under another source name, which also changes `name` in `connector.yaml` and
     `gitlab.yaml`. The copy's tests expect gitlab.com, so update them or leave
     them out of your copy.
 12. **Ending hearing.** Remove the hook, then delete the webhook in GitLab

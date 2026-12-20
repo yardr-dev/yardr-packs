@@ -215,7 +215,7 @@ organization. The live run should check these first:
 
 ## Files
 
-- `pack.yaml`, `sentry.yaml`: the connector and its declaration.
+- `connector.yaml`, `sentry.yaml`: the connector and its declaration.
 - `sentry/normalize`: POSIX sh and jq, the verified body to the envelope.
 - `sentry/thread`: bash, curl and jq, the thread commands.
 - `testdata/hook/`: the webhook bodies and the envelopes made of them,

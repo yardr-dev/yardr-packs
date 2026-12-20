@@ -19,7 +19,7 @@ screen first of all.
 
 | file | what it is |
 | --- | --- |
-| `pack.yaml` | the connector: kind `source`, API 7, the source it declares, two suggested presets (`read`, `post`) |
+| `connector.yaml` | the connector: kind `source`, API 7, the source it declares, two suggested presets (`read`, `post`) |
 | `infomaniak-chat.yaml` | the source: the team's placeholder base, one bot token, four calls, the hook with its two programs, hearing by who speaks, and the thread commands |
 | `infomaniak-chat/normalize` | the program: a verified outgoing-webhook body to the yard's envelope |
 | `infomaniak-chat/thread` | the program: `reply`, `posted` and `read` in a heard thread |

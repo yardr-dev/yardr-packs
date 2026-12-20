@@ -235,7 +235,7 @@ The file names sentry.io. Step 11 says what another Sentry changes.
     instead. The programs need no change: `sentry/normalize` builds a thread's
     URL on the host the delivery's own address is on, and `sentry/thread` goes
     to its base. A second Sentry is a second copy under another source name,
-    which also changes `name` in `pack.yaml` and `sentry.yaml`. The copy's
+    which also changes `name` in `connector.yaml` and `sentry.yaml`. The copy's
     tests expect sentry.io, so update them or leave them out of your copy.
 
     Sentry's docs give an organization whose data is stored in the EU an API

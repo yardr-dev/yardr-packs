@@ -121,7 +121,7 @@ at a mistake. It is the core's rule and not this connector's to change.
 
 ## Files
 
-- `pack.yaml`, `snowflake.yaml`: the connector with its `read` and `write` presets,
+- `connector.yaml`, `snowflake.yaml`: the connector with its `read` and `write` presets,
   and the declaration.
 - `snowflake/mint`: POSIX sh, `openssl` and `jq`, the token from the key. The key
   is read by `openssl` from its path. The token is built by the shell and printed

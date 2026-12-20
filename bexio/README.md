@@ -166,7 +166,7 @@ whole of it.
 
 ## Files
 
-- `pack.yaml`: the pack, of kind source, its four sources and its presets.
+- `connector.yaml`: the pack, of kind source, its four sources and its presets.
 - `bexio-time.yaml`, `bexio-time-write.yaml`, `bexio-projects.yaml`,
   `bexio-projects-write.yaml`: the declarations.
 - `bexio-mint`: the mint command.

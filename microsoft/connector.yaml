@@ -21,7 +21,7 @@
 # every agent granted a call reads all of it.
 name: microsoft
 api: 11
-kind: source
+kind: connector
 setup: SETUP.md
 
 sources:

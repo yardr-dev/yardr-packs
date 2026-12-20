@@ -69,14 +69,14 @@ for `yardmaster` (`--crew yardmaster=<name>`).
 
 ## Files
 
-- `pack.yaml`: the `video` flow, groups, `yardmaster` hooks and `needs`.
+- `line.yaml`: the `video` flow, groups, `yardmaster` hooks and `needs`.
 - `flows/video/`: `backlog.md`, `film.md` and `pick.md`.
 - `roles/video-maker.md`: the maker's role (plan note, commits, title, blocking
   and exit; filming rules stay in `film.md`).
 - `SETUP.md`: operator steps.
 - `test`: the line's tests (`sh` and `grep`).
 
-Files not named in `pack.yaml` are not installed, and neither the role nor the
+Files not named in `line.yaml` are not installed, and neither the role nor the
 stage files point at them.
 
 ## Testing
@@ -84,7 +84,7 @@ stage files point at them.
 `sh .yardr/test` at the repository root checks the line and runs `video/test`.
 The test needs no network and no secret and finishes in well under a second. It
 pins the stage summaries, the `pick.md` moves card, `film.md`'s outcomes,
-`--ignore-scripts`, pinned shot-library commit and MP4 output path, `pack.yaml`'s
+`--ignore-scripts`, pinned shot-library commit and MP4 output path, `line.yaml`'s
 type, stages, `video-makers` group, `yardmaster` hooks and six `needs`, and that
 no role or stage file links to uninstalled files.
 

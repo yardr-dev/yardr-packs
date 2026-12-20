@@ -15,7 +15,7 @@
 # so what a crew member may call is granted afterwards, by the setup notes.
 name: bexio
 api: 7
-kind: source
+kind: connector
 setup: SETUP.md
 
 sources:

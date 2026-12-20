@@ -14,7 +14,7 @@
 # call is granted afterwards, by the setup notes. Every agent granted a call
 # reads the whole mailbox of that one account: Bridge has no narrower login.
 name: proton
-kind: source
+kind: connector
 setup: SETUP.md
 
 sources:

@@ -22,7 +22,7 @@
 # that account has rights on in the Play Console, whatever it asks for.
 name: google-play
 api: 10
-kind: source
+kind: connector
 setup: SETUP.md
 
 sources:

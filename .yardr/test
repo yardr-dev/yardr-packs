@@ -3,8 +3,8 @@
 # it in their worktree before they hand on, and a bead lands only when it
 # exits 0 on what lands.
 #
-# Every directory at the top with a pack.yaml, connector.yaml or line.yaml
-# is an entry. The gate runs yardr <kind> check for its one manifest, then
+# Every directory at the top with a connector.yaml or line.yaml is an entry.
+# The gate runs yardr connector check or yardr line check accordingly, then
 # runs the executable named test beside the manifest if there is one. Tests
 # may use any language, must need no network or secret and must exit 0 in seconds.
 #
@@ -18,7 +18,7 @@
 # root, because a run that checked nothing is no pass.
 #
 # A line that names a depot's own things (flows, groups, crew) needs a depot
-# even under pack.yaml. Only when yardr asks for one does the gate retry with
+# for yardr line check. Only when yardr asks for one does the gate retry with
 # --depot scratch in a yard of its own. The first line that needs it makes
 # that yard in a temporary directory, removed when the gate exits. Any other
 # failure, and the second check's, fails the entry.
@@ -29,7 +29,7 @@ set -e
 unset CDPATH
 here=$(dirname "$0")/..
 root=.
-for p in "$here"/*/pack.yaml "$here"/*/connector.yaml "$here"/*/line.yaml; do
+for p in "$here"/*/connector.yaml "$here"/*/line.yaml; do
   [ -e "$p" ] || continue
   root=$here
   break
@@ -95,7 +95,7 @@ scratch_yard() {
 for dir in */; do
   d=${dir%/}
   kind=''
-  for manifest in pack.yaml connector.yaml line.yaml; do
+  for manifest in connector.yaml line.yaml; do
     [ -e "$d/$manifest" ] || continue
     if [ -n "$kind" ]; then
       echo "test: more than one manifest in $d" >&2
@@ -110,19 +110,19 @@ for dir in */; do
   # A bare word names a repository entry. Use ./ to check the local directory.
   if "$YARDR" "$kind" check "./$d" >/dev/null 2>"$d/.check.err"; then
     echo "test: $d: $kind check ok"
-  elif [ "$kind" != connector ] && grep -qE \
+  elif [ "$kind" = line ] && grep -qE \
     -e '^yardr: required flag\(s\) "depot" not set$' \
     -e '^yardr: (line|frame) [^ ]+ is valid; it has flows, groups or crew, so it is checked and applied against a depot: name one with --depot <depot> \(yardr depot list\)$' \
     "$d/.check.err"; then
     # Match the whole refusal in both wordings so any other error stands
     # as the bare check's (checkDepot, internal/cli/pack.go in yardr).
     if ! scratch_yard; then
-      echo "test: $d: $kind check needs a depot, and the scratch yard for it could not be made:"
+      echo "test: $d: line check needs a depot, and the scratch yard for it could not be made:"
       printf '%s\n' "$scratch_why" | sed 's/^/  /'; rc=1; add_failed "$d"
-    elif yrun "$kind" check "./$d" --depot scratch >/dev/null 2>"$d/.check.err"; then
-      echo "test: $d: $kind check ok (with --depot scratch)"
+    elif yrun line check "./$d" --depot scratch >/dev/null 2>"$d/.check.err"; then
+      echo "test: $d: line check ok (with --depot scratch)"
     else
-      echo "test: $d: $kind check --depot scratch failed:"; sed 's/^/  /' "$d/.check.err"; rc=1; add_failed "$d"
+      echo "test: $d: line check --depot scratch failed:"; sed 's/^/  /' "$d/.check.err"; rc=1; add_failed "$d"
     fi
   else
     echo "test: $d: $kind check failed:"; sed 's/^/  /' "$d/.check.err"; rc=1; add_failed "$d"
@@ -134,6 +134,6 @@ for dir in */; do
 done
 # A root with no entry checked nothing, and that is no pass. Name the root, so
 # that a wrong one is plain in the log.
-if [ "$n" = 0 ]; then echo "test: no entries under $PWD: nothing matches */pack.yaml, */connector.yaml or */line.yaml" >&2; rc=1; fi
+if [ "$n" = 0 ]; then echo "test: no entries under $PWD: nothing matches */connector.yaml or */line.yaml" >&2; rc=1; fi
 if [ "$rc" = 0 ]; then echo "test: sh .yardr/test: pass, $n entries"; else echo "test: sh .yardr/test: FAIL, $n entries; failed: $failed"; fi
 exit $rc

@@ -13,7 +13,7 @@
 # acts as the one API key's workspace: it reaches every channel of the
 # workspace, whatever it asks for.
 name: postiz
-kind: source
+kind: connector
 setup: SETUP.md
 
 sources:

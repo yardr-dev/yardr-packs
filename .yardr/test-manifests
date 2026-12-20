@@ -14,22 +14,26 @@ echo "$*" >> calls
 EOF
 chmod +x "$YARDR"
 
-# With no pack.yaml, a run by path must still find its own root.
+# Either manifest alone must let a run by path find its own root.
 cd "$tmp"
 touch tree/service/connector.yaml
 sh tree/.yardr/test
 echo 'connector check ./service' | diff - tree/calls
 
+mkdir tree/flow
+mv tree/service/connector.yaml tree/flow/line.yaml
+: > tree/calls
+sh tree/.yardr/test
+echo 'line check ./flow' | diff - tree/calls
+
 cd tree
-mkdir old flow
-touch old/pack.yaml flow/line.yaml
+touch service/connector.yaml
 : > calls
 YARDR_LANDING=1 sh ../copy/test
 sort calls >actual
 diff - actual <<'EOF'
 connector check ./service
 line check ./flow
-pack check ./old
 EOF
 
 # An ambiguous directory counts once and gets no check.
@@ -39,16 +43,12 @@ rc=0
 sh ../copy/test >out 2>&1 || rc=$?
 [ "$rc" = 1 ]
 grep -qF 'more than one manifest in service' out
-grep -qFx 'test: sh .yardr/test: FAIL, 3 entries; failed: service' out
-sort calls >actual
-diff - actual <<'EOF'
-line check ./flow
-pack check ./old
-EOF
+grep -qFx 'test: sh .yardr/test: FAIL, 2 entries; failed: service' out
+echo 'line check ./flow' | diff - calls
 
 cd ../empty
 rc=0
 sh ../copy/test >out 2>&1 || rc=$?
 [ "$rc" = 1 ]
-grep -qF 'nothing matches */pack.yaml, */connector.yaml or */line.yaml' out
+grep -qF 'nothing matches */connector.yaml or */line.yaml' out
 echo 'test: manifest discovery and checks ok'

@@ -17,7 +17,7 @@
 # token was made for.
 name: infomaniak-calendar
 api: 11
-kind: source
+kind: connector
 setup: SETUP.md
 
 sources:

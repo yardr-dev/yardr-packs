@@ -10,7 +10,7 @@ The connector declares the source and carries one program, `build-draft`, which 
 
 | file | what it is |
 | --- | --- |
-| `pack.yaml` | the connector: kind `source`, the source it declares, two suggested presets (`read`, `drafts`) |
+| `connector.yaml` | the connector: kind `source`, the source it declares, two suggested presets (`read`, `drafts`) |
 | `infomaniak-mail.yaml` | the source: Infomaniak's base, one bearer token, six calls |
 | `build-draft` | the program: the body of a `draft`, parameters on stdin, one JSON message out |
 | `SETUP.md` | what the operator does: the token, the connector, the grants, a check, a first call |

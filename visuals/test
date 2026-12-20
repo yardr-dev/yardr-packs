@@ -14,9 +14,9 @@
 #             finished PNG and PDF, the role's distinctness rule and the
 #             address of each file on the watch, and pick.md has the card of
 #             its moves
-#   shape     the decisions of pack.yaml: the pack's own type and group, no
+#   shape     the decisions of line.yaml: the pack's own type and group, no
 #             assembly, the yardmaster hearing pick and carrying no role
-#   needs     pack.yaml says api 9, which added the key, and names the two
+#   needs     line.yaml says api 9, which added the key, and names the two
 #             programs of the shots: chrome (SHOT_CHROME, then the role's names
 #             and the macOS application) and python3 (its check, from 3.9)
 #   setup     SETUP.md step 1 names `yardr pack needs visuals` and the API an
@@ -83,29 +83,29 @@ ok "flows/visual/directions.md: its exit names the address of each file on the w
 has flows/visual/backlog.md 'the size:'
 ok "flows/visual/backlog.md: the brief names the size" $?
 
-# ---- pack.yaml --------------------------------------------------------------
-yaml=$(grep -v '^ *#' pack.yaml)
+# ---- line.yaml --------------------------------------------------------------
+yaml=$(grep -v '^ *#' line.yaml)
 y() { printf '%s\n' "$yaml" | grep -q "$@"; }
 y '^    type: visual$'
-ok "pack.yaml: the flow is for the pack's own type visual" $?
+ok "line.yaml: the flow is for the pack's own type visual" $?
 y 'directions: { group: visual-designers, file: flows/visual/directions.md, outcomes: { done: pick, question: pick }, manual: \[backlog\] }'
-ok "pack.yaml: directions is worked by visual-designers, and done and question both go to pick" $?
+ok "line.yaml: directions is worked by visual-designers, and done and question both go to pick" $?
 y 'pick:       { group: decisions,        file: flows/visual/pick.md,       manual: \[picked, directions, backlog\] }'
-ok "pack.yaml: pick moves by hand to picked, directions or backlog" $?
+ok "line.yaml: pick moves by hand to picked, directions or backlog" $?
 y 'picked:     { end: true }'
-ok "pack.yaml: the flow ends at picked" $?
+ok "line.yaml: the flow ends at picked" $?
 y 'visual-designers: { agent: roles/visual-designer.md, limit: 1 }'
-ok "pack.yaml: the visual designers are a group of their own, one at a time" $?
+ok "line.yaml: the visual designers are a group of their own, one at a time" $?
 ! y 'builders'
-ok "pack.yaml: no group of the depot's builders" $?
+ok "line.yaml: no group of the depot's builders" $?
 ! y ' designers[^_]'
-ok "pack.yaml: no group of webdesign's designers" $?
+ok "line.yaml: no group of webdesign's designers" $?
 ! y 'run:'
-ok "pack.yaml: no script group, so nothing lands" $?
+ok "line.yaml: no script group, so nothing lands" $?
 y 'stages: \[pick\]'
-ok "pack.yaml: the yardmaster hears a bead enter pick" $?
+ok "line.yaml: the yardmaster hears a bead enter pick" $?
 ! y '^    role:'
-ok "pack.yaml: the yardmaster carries no role" $?
+ok "line.yaml: the yardmaster carries no role" $?
 
 # ---- needs ------------------------------------------------------------------
 # api 9 added the key: a yardr that reads less refuses the pack and says to
@@ -116,14 +116,14 @@ ok "pack.yaml: the yardmaster carries no role" $?
 for need in '^api: 9$' '^needs:$' '^  - name: chrome$' '^    env: SHOT_CHROME$' \
             '^  - name: python3$'; do
   y "$need"
-  ok "pack.yaml: needs matches $need" $?
+  ok "line.yaml: needs matches $need" $?
 done
 y -F '    any: [google-chrome, google-chrome-stable, chromium, chromium-browser,'
-ok "pack.yaml: chrome is looked for under the role's four names first" $?
+ok "line.yaml: chrome is looked for under the role's four names first" $?
 y -F '          "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"]'
-ok "pack.yaml: and then at the macOS application" $?
+ok "line.yaml: and then at the macOS application" $?
 y -F "check: [python3, -c, \"import sys; print(sys.version.split()[0]); sys.exit(None if sys.version_info >= (3, 9) else 'python3 is older than 3.9')\"]"
-ok "pack.yaml: python3's check passes from 3.9" $?
+ok "line.yaml: python3's check passes from 3.9" $?
 for f in SETUP.md README.md; do
   has "$f" 'google-chrome-stable' && has "$f" 'chromium-browser'
   ok "$f: lists every PATH name checked for Chrome" $?

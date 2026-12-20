@@ -108,8 +108,8 @@ else
 
   # The call's body being one file alone is API 10's, so the pack says so: a
   # yardr that reads less is told to upgrade, and not left to misread upload.
-  grep -q '^api: 10$' pack.yaml
-  ok "pack.yaml says api: 10, the number that added a call's body being one file" $?
+  grep -q '^api: 10$' connector.yaml
+  ok "connector.yaml says api: 10, the number that added a call's body being one file" $?
 
   # -- the mint. A pack carries the program beside its declaration, and applying
   # it copies those bytes: the copy under the yard's sources is the pinned

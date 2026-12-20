@@ -117,7 +117,7 @@ the real yardr.
 
 ## Files
 
-- `pack.yaml`, `jira.yaml`: the connector, with the `read` preset, and the declaration.
+- `connector.yaml`, `jira.yaml`: the connector, with the `read` preset, and the declaration.
 - `jira/normalize`: POSIX sh and jq, a verified body to the envelope.
 - `jira/thread`: bash and curl and jq. The credential goes to curl on its stdin
   as a config line, never in an argument, and `-q` keeps a `.curlrc` from

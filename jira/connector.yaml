@@ -14,7 +14,7 @@
 # or at a terminal, and copy nothing.
 name: jira
 api: 11
-kind: source
+kind: connector
 setup: SETUP.md
 
 sources:

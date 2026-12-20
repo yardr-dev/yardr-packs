@@ -130,7 +130,7 @@ takes `yardmaster` (`--crew yardmaster=<name>`).
 
 ## Files
 
-- `pack.yaml`: the flow, the groups that work it and the crew member its role
+- `line.yaml`: the flow, the groups that work it and the crew member its role
   names.
 - `flows/mockup/`: a stage file for each stage a bead waits or is worked in.
   What a stage needs to be true is here, and how a designer works is in the role.
@@ -142,7 +142,7 @@ takes `yardmaster` (`--crew yardmaster=<name>`).
   copyright lines, and both licence texts in full.
 - `test`: the line's tests.
 
-Files of a line that `pack.yaml` does not name are not installed. The role and
+Files of a line that `line.yaml` does not name are not installed. The role and
 the stage files point at none of them, because the yard that imports the line
 never has them.
 
@@ -189,7 +189,7 @@ second. It is text, so it pins what a later edit could lose without a sound:
   sha256, with the full commits and the copyright line;
 - each stage file has its exit line, `mockups.md` names the phone shots and the
   address of each page on the watch, and `pick.md` has the card of its moves;
-- the decisions of `pack.yaml`: the line's own type and group, no script group,
+- the decisions of `line.yaml`: the line's own type and group, no script group,
   the yardmaster hearing `pick` and carrying no role;
 - no role or stage file points at a file the import does not install.
 

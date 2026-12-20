@@ -28,7 +28,7 @@
 # of nothing passes.
 #
 # The pack. A pack that declares a file call says api 8 or later in
-# pack.yaml: yardr does not make it so, and a pack without the number is
+# connector.yaml: yardr does not make it so, and a pack without the number is
 # read by an older yardr as one with a key it does not know, and not as one
 # to upgrade for. And a preset names each file call, since the word read
 # covers none.
@@ -167,19 +167,19 @@ else
     echo "test: no \$select names the download link ($(wc -l < "$tmp/selects.txt" | tr -d ' ') read)"
   fi
 
-  # A file call needs api 8 in pack.yaml and a name in a preset.
+  # A file call needs api 8 in connector.yaml and a name in a preset.
   jq -r '.calls | to_entries[] | select(.value.answer.file == true) | .key' "$tmp/decl.json" > "$tmp/filecalls.txt"
-  if ! yaml2json pack.yaml > "$tmp/pack.json" 2> "$tmp/yaml.err"; then
-    echo "test: pack.yaml cannot be read as data: $(cat "$tmp/yaml.err")"
+  if ! yaml2json connector.yaml > "$tmp/pack.json" 2> "$tmp/yaml.err"; then
+    echo "test: connector.yaml cannot be read as data: $(cat "$tmp/yaml.err")"
     fail=1
   elif [ ! -s "$tmp/filecalls.txt" ]; then
     echo "test: microsoft.yaml declares no file call (answer.file), so the check of the pack's api and preset looked at nothing"
     fail=1
   else
     if jq -e '(.api // 1) >= 8' "$tmp/pack.json" > /dev/null; then
-      echo "test: pack.yaml says api $(jq -r .api "$tmp/pack.json"), for the file call"
+      echo "test: connector.yaml says api $(jq -r .api "$tmp/pack.json"), for the file call"
     else
-      echo "test: pack.yaml says api $(jq -r '.api // 1' "$tmp/pack.json"), and a file call needs 8 (answer.file): an older yardr would not be told to upgrade"
+      echo "test: connector.yaml says api $(jq -r '.api // 1' "$tmp/pack.json"), and a file call needs 8 (answer.file): an older yardr would not be told to upgrade"
       fail=1
     fi
     while IFS= read -r c; do

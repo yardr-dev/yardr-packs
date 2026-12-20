@@ -5,7 +5,7 @@
 # the stages the depot's flow already has.
 # Like the starter pack it names no agent product, model, depot, person or
 # secret: the import asks, and they stay in the yard. The format is the
-# starter's (packs/starter/pack.yaml, docs/packs.md in the yardr repository).
+# starter's (packs/starter/line.yaml, docs/packs.md in the yardr repository).
 
 name: tdd
 

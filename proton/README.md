@@ -6,7 +6,7 @@ Proton offers no public API for mail, so the connector reads it through [Proton 
 
 | file | what it is |
 | --- | --- |
-| `pack.yaml` | the connector: kind `source`, the source it declares, one suggested preset (`read`) |
+| `connector.yaml` | the connector: kind `source`, the source it declares, one suggested preset (`read`) |
 | `proton.yaml` | the source: Bridge's default address, one credential, three read calls each run by `proton-imap` |
 | `proton-imap` | the program: `proton-imap search\|message\|thread`, parameters on stdin, one JSON object out |
 | `SETUP.md` | what the operator does: Bridge, the connector, the login, the grant, a first call |

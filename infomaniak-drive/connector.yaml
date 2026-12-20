@@ -15,7 +15,7 @@
 # notes. Every agent granted a call acts as the one token's user: it
 # reaches every drive that user may open, whatever it asks for.
 name: infomaniak-drive
-kind: source
+kind: connector
 setup: SETUP.md
 
 sources:

@@ -19,7 +19,7 @@ There is no flow. Red, green and clean-up all happen in `new`, and a branch
 whose test came after its code goes back from `review` with the outcome
 `changes`, which the starter's flow already has. A flow would add stages the
 depot has. There is no script either: `roles/` holds the two role files,
-`pack.yaml` maps the groups to them, and nothing runs.
+`line.yaml` maps the groups to them, and nothing runs.
 
 ## What the builder does
 

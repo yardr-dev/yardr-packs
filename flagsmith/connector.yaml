@@ -15,7 +15,7 @@
 # token reads and writes whatever it was made with, one identity for the
 # yard, so every agent granted a call reads or writes all of it.
 name: flagsmith
-kind: source
+kind: connector
 setup: SETUP.md
 
 sources:

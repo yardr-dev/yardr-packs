@@ -17,7 +17,7 @@
 #   stages    each stage file has its exit line, mockups.md names the phone shots
 #             of an app screen and the address of each page on the watch, and
 #             pick.md has the card of its moves
-#   shape     the decisions of pack.yaml: the pack's own type and group, no
+#   shape     the decisions of line.yaml: the pack's own type and group, no
 #             assembly, the yardmaster hearing pick and carrying no role
 #   closed    no role or stage file points at a file the import does not install
 #
@@ -120,27 +120,27 @@ ok "flows/mockup/mockups.md: its exit names the 390 shots of an app screen" $?
 has flows/mockup/mockups.md 'address on the watch'
 ok "flows/mockup/mockups.md: its exit names the address of each page on the watch" $?
 
-# ---- pack.yaml --------------------------------------------------------------
-yaml=$(grep -v '^ *#' pack.yaml)
+# ---- line.yaml --------------------------------------------------------------
+yaml=$(grep -v '^ *#' line.yaml)
 y() { printf '%s\n' "$yaml" | grep -q "$@"; }
 y '^    type: mockup$'
-ok "pack.yaml: the flow is for the pack's own type mockup" $?
+ok "line.yaml: the flow is for the pack's own type mockup" $?
 y 'mockups: { group: designers, file: flows/mockup/mockups.md, outcomes: { done: pick, question: pick }, manual: \[backlog\] }'
-ok "pack.yaml: mockups is worked by designers, and done and question both go to pick" $?
+ok "line.yaml: mockups is worked by designers, and done and question both go to pick" $?
 y 'pick:    { group: decisions, file: flows/mockup/pick.md,    manual: \[picked, mockups, backlog\] }'
-ok "pack.yaml: pick moves by hand to picked, mockups or backlog" $?
+ok "line.yaml: pick moves by hand to picked, mockups or backlog" $?
 y 'picked:  { end: true }'
-ok "pack.yaml: the flow ends at picked" $?
+ok "line.yaml: the flow ends at picked" $?
 y 'designers: { agent: roles/designer.md, limit: 1 }'
-ok "pack.yaml: the designers are a group of their own, one at a time" $?
+ok "line.yaml: the designers are a group of their own, one at a time" $?
 ! y 'builders'
-ok "pack.yaml: no group of the depot's builders" $?
+ok "line.yaml: no group of the depot's builders" $?
 ! y 'run:'
-ok "pack.yaml: no script group, so nothing lands" $?
+ok "line.yaml: no script group, so nothing lands" $?
 y 'stages: \[pick\]'
-ok "pack.yaml: the yardmaster hears a bead enter pick" $?
+ok "line.yaml: the yardmaster hears a bead enter pick" $?
 ! y '^    role:'
-ok "pack.yaml: the yardmaster carries no role" $?
+ok "line.yaml: the yardmaster carries no role" $?
 
 # ---- closed -----------------------------------------------------------------
 # An import installs the role, the stage files and the setup notes: a role or a

@@ -10,7 +10,7 @@ The connector declares the source and carries one program, `drive-file`, which s
 
 | file | what it is |
 | --- | --- |
-| `pack.yaml` | the connector: kind `source`, the source it declares, three suggested presets (`read`, `make`, `everything`) |
+| `connector.yaml` | the connector: kind `source`, the source it declares, three suggested presets (`read`, `make`, `everything`) |
 | `infomaniak-drive.yaml` | the source: Infomaniak's base, one bearer token, eight calls |
 | `drive-file` | the program: the upload's bytes and the download's, parameters on stdin, one JSON object out |
 | `SETUP.md` | what the operator does: the token, the connector, the grants, a check, a first call |

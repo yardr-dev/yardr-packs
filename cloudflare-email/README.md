@@ -71,7 +71,7 @@ only addresses whose owners you know, as the mapping card asks.
 
 ## Files
 
-- `pack.yaml`, `cloudflare-email.yaml`: the connector and its hook-only declaration.
+- `connector.yaml`, `cloudflare-email.yaml`: the connector and its hook-only declaration.
 - `cloudflare-email/normalize`: POSIX sh + jq, the verified body to the envelope.
 - `worker/`: the Cloudflare Worker (`worker.js`, `wrangler.toml`,
   `package.json` with postal-mime as the one dependency), its tests

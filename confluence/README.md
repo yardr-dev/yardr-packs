@@ -293,7 +293,7 @@ there, since all its calls are declared and the yard holds them.
 
 ## Files
 
-- `pack.yaml`, `confluence.yaml`: the connector, with the `read`, `create` and
+- `connector.yaml`, `confluence.yaml`: the connector, with the `read`, `create` and
   `update` presets, and the declaration.
 - `confluence/mint`: sh and jq, the Basic credential from the email and the
   token. It prints a fixed line on failure, since jq's own errors quote the value.
@@ -310,7 +310,7 @@ there, since all its calls are declared and the yard holds them.
 `confluence/mint` needs `sh` and `jq` 1.6 or later. The test needs those, and
 `python3` and `yardr`, and fails without them, since a skipped test would leave
 the requests unpinned. The connector is written for API 3 (`api: 3` in
-`pack.yaml`), because `children`'s `kind` has a default and is in a path,
+`connector.yaml`), because `children`'s `kind` has a default and is in a path,
 which API 3 added. A yardr that reads less refuses the connector with `upgrade yardr`,
 not with a complaint about the path.
 

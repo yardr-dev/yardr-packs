@@ -39,7 +39,7 @@
 #     and an s. It is an enum
 #     because it becomes a segment of the path, and the enum is the only
 #     check on it. Left out it is pages, so a call that names no kind
-#     asks the page endpoint. A default in a path is what pack.yaml's
+#     asks the page endpoint. A default in a path is what connector.yaml's
 #     api: 3 is for.
 #   search:   GET /wiki/rest/api/content/search takes search:confluence.
 #     CQL search is v1 only: Atlassian has no v2 equivalent, and has said

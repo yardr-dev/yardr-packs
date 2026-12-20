@@ -140,7 +140,7 @@ calls_per_hour=<n>` and `updates_per_hour=<n>`.
 
 ## Files
 
-- `pack.yaml`, `flagsmith.yaml`: the connector, its three presets and its
+- `connector.yaml`, `flagsmith.yaml`: the connector, its three presets and its
   declaration. The declaration's header says what was checked against
   Flagsmith's docs and swagger and what was not.
 - `SETUP.md`: the token, the host, the grants and the first calls.

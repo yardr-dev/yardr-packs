@@ -14,7 +14,7 @@
 # granted a call acts as the one token's user: it reaches every mailbox that
 # user may open, whatever it asks for.
 name: infomaniak-mail
-kind: source
+kind: connector
 setup: SETUP.md
 
 sources:

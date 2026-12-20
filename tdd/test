@@ -20,7 +20,7 @@
 #   setup   SETUP.md carries the operator's commands, one to a fenced block: the
 #           check, the apply, the two that point a depot's groups at these roles
 #           (an import keeps the prompts of groups the starter made) and the two
-#           that point them back; pack.yaml names the file
+#           that point them back; line.yaml names the file
 #   closed  no role points at a file of the pack that the import leaves behind
 #
 # When the starter changes a rule, the line here and the role's copy change
@@ -48,24 +48,24 @@ ok "shape: no flows/" $?
 [ ! -e scripts ]
 ok "shape: no scripts/" $?
 
-yaml=$(grep -v '^ *#' pack.yaml)
+yaml=$(grep -v '^ *#' line.yaml)
 y() { printf '%s\n' "$yaml" | grep -q "$@"; }
 y '^kind: git$'
-ok "pack.yaml: for a git depot" $?
+ok "line.yaml: for a git depot" $?
 y '^  builders: *{ agent: roles/tdd-builder.md }$'
-ok "pack.yaml: builders run the tdd builder role, with no limit of the pack's" $?
+ok "line.yaml: builders run the tdd builder role, with no limit of the pack's" $?
 y '^  reviewers: *{ agent: roles/tdd-reviewer.md }$'
-ok "pack.yaml: reviewers run the tdd reviewer role, with no limit of the pack's" $?
+ok "line.yaml: reviewers run the tdd reviewer role, with no limit of the pack's" $?
 ! y 'limit:'
-ok "pack.yaml: no limit on any group, so a depot's own stay" $?
+ok "line.yaml: no limit on any group, so a depot's own stay" $?
 ! y '^flows:'
-ok "pack.yaml: no flow" $?
+ok "line.yaml: no flow" $?
 ! y 'run:'
-ok "pack.yaml: no script group" $?
+ok "line.yaml: no script group" $?
 y '^  yardmaster:$'
-ok "pack.yaml: the yardmaster is named, since the roles mail it" $?
+ok "line.yaml: the yardmaster is named, since the roles mail it" $?
 ! y '^    role:'
-ok "pack.yaml: the yardmaster carries no role" $?
+ok "line.yaml: the yardmaster carries no role" $?
 
 # ---- kept -------------------------------------------------------------------
 # Each line is one the starter's role has and a copy must keep. They hold the
@@ -185,7 +185,7 @@ ok "pack: no file credits or names a source the text was not written from" $?
 
 # ---- setup ------------------------------------------------------------------
 y '^setup: SETUP.md$'
-ok "pack.yaml: names SETUP.md as the setup notes" $?
+ok "line.yaml: names SETUP.md as the setup notes" $?
 # Each command is a line of its own. The blocks sit indented inside the numbered
 # steps, so a line is read without its indent.
 n=0

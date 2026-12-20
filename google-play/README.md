@@ -8,7 +8,7 @@ The credential is a token minted for each call from a gws login, as the four goo
 
 | file | what it is |
 | --- | --- |
-| `pack.yaml` | the connector: kind `source`, the source it declares, three suggested presets (`read`, `stage`, `testing`) |
+| `connector.yaml` | the connector: kind `source`, the source it declares, three suggested presets (`read`, `stage`, `testing`) |
 | `google-play.yaml` | the source: Google's Play Developer API v3, one Bearer token, eleven calls |
 | `google-mint` | the program: a byte-for-byte copy of the mint the google connectors of yardr bring (below) |
 | `install-gws` | the program the declaration's `needs` names to install gws: a byte-for-byte copy of the install the google connectors of yardr bring (below) |
@@ -17,7 +17,7 @@ The credential is a token minted for each call from a gws login, as the four goo
 
 ## The calls
 
-Every call takes `app`, the package name. Every call but `open` takes `edit`, the id `open` answers. `read` grants the two reads together. The nine updates are granted each by its name. The presets in `pack.yaml` name six of them: the three `production-*` calls are in no preset, and nothing grants them.
+Every call takes `app`, the package name. Every call but `open` takes `edit`, the id `open` answers. `read` grants the two reads together. The nine updates are granted each by its name. The presets in `connector.yaml` name six of them: the three `production-*` calls are in no preset, and nothing grants them.
 
 | call | kind | takes | answers |
 | --- | --- | --- | --- |

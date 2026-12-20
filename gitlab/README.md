@@ -317,7 +317,7 @@ these first:
 
 ## Files
 
-- `pack.yaml`, `gitlab.yaml`: the connector and its declaration.
+- `connector.yaml`, `gitlab.yaml`: the connector and its declaration.
 - `gitlab/normalize`: POSIX sh and jq, the verified body to the envelope.
 - `gitlab/thread`: bash, curl and jq, the thread commands.
 - `gitlab/mr`: bash, curl and jq, the `pr` and `ci` reads.

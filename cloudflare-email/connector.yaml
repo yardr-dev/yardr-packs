@@ -12,7 +12,7 @@
 # service it talks to.
 name: cloudflare-email
 api: 11
-kind: source
+kind: connector
 setup: SETUP.md
 
 sources:

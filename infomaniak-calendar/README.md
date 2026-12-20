@@ -105,7 +105,7 @@ the connector does not change yardr. The tests hold the five as data: no `DELETE
 
 ## Files
 
-- `pack.yaml`: the connector, kind source, and the presets `read`, `create` and
+- `connector.yaml`: the connector, kind source, and the presets `read`, `create` and
   `everything`, as the twin has them. A connector applied from a directory takes no
   `--preset` grant, so SETUP.md grants each call by its name and the presets only
   show in `yardr connector show`.

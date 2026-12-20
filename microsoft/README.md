@@ -139,7 +139,7 @@ roots where Node adds to them, so a company CA belongs in
 
 ## Files
 
-- `pack.yaml`, `microsoft.yaml`: the connector, its one preset and its
+- `connector.yaml`, `microsoft.yaml`: the connector, its one preset and its
   declaration. The declaration's header says what was checked against
   Microsoft's pages and what was not.
 - `microsoft-mint`: the mint, POSIX sh with curl and jq.
@@ -188,7 +188,7 @@ the file that ends it, which is no JSON, and pins the request and that
 the answer is a file: `render.jq` says so only of a declaration that
 names `answer.file` and no `select`. The test also reads each call's
 `$select` as data and fails where one names the download link or where
-it finds none to read, checks that `pack.yaml` says `api: 8` while a file
+it finds none to read, checks that `connector.yaml` says `api: 8` while a file
 call is declared, since yardr does not make it so, and that a preset
 names each file call, since the word `read` covers none.
 

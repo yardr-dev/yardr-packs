@@ -129,7 +129,7 @@ also the members of `backlog` and `decisions`
 
 ## Files
 
-- `pack.yaml`: the flow, the groups that work it, the crew member its role
+- `line.yaml`: the flow, the groups that work it, the crew member its role
   names and the `needs` of the shots.
 - `flows/visual/`: a stage file for each stage a bead waits or is worked in.
   What a stage needs to be true is here, and how a designer works is in the role.
@@ -138,7 +138,7 @@ also the members of `backlog` and `decisions`
 - `SETUP.md`: the operator's cards.
 - `test`: the line's tests.
 
-Files of a line that `pack.yaml` does not name are not installed. The role and
+Files of a line that `line.yaml` does not name are not installed. The role and
 the stage files point at none of them, because the yard that imports the line
 never has them.
 
@@ -161,7 +161,7 @@ second. It is text, so it pins what a later edit could lose without a sound:
 - each stage file has its exit line, `directions.md` names the finished PNG and
   PDF, the role's distinctness rule and the address of each file on the watch,
   `backlog.md` names the size, and `pick.md` has the card of its moves;
-- the decisions of `pack.yaml`: the line's own type and group, no script group,
+- the decisions of `line.yaml`: the line's own type and group, no script group,
   the yardmaster hearing `pick` and carrying no role;
 - `api: 9` and the two `needs`: chrome with `SHOT_CHROME`, then the names and
   the macOS application the role looks for it under, and python3 with its check

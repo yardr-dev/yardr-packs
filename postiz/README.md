@@ -8,7 +8,7 @@ The connector declares the source and carries one program, `build-post`, which b
 
 | file | what it is |
 | --- | --- |
-| `pack.yaml` | the connector: kind `source`, the source it declares, three suggested presets (`read`, `drafts`, `schedule`) |
+| `connector.yaml` | the connector: kind `source`, the source it declares, three suggested presets (`read`, `drafts`, `schedule`) |
 | `postiz.yaml` | the source: Postiz's cloud base, one API key, six calls |
 | `build-post` | the program: the body of a `draft` and of a `schedule`, parameters on stdin, one JSON request out |
 | `SETUP.md` | what the operator does: the key, the connector, the base, the grants, a check, a first call |

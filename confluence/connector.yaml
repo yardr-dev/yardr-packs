@@ -24,7 +24,7 @@
 # the path.
 name: confluence
 api: 11
-kind: source
+kind: connector
 setup: SETUP.md
 
 sources:

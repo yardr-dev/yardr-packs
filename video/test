@@ -41,37 +41,37 @@ for t in '`Plan`' '`yard/<bead>`' '{{yardmaster}}' 'yardr bead done <id>' 'title
   ok "$role: carries '$t'" $?
 done
 
-# ---- pack.yaml --------------------------------------------------------------
-yaml=$(grep -v '^ *#' pack.yaml)
+# ---- line.yaml --------------------------------------------------------------
+yaml=$(grep -v '^ *#' line.yaml)
 y() { printf '%s\n' "$yaml" | grep -q "$@"; }
 
 y '^api: 9$'
-ok "pack.yaml: api is 9" $?
+ok "line.yaml: api is 9" $?
 y '^    type: video$'
-ok "pack.yaml: flow is for type video" $?
+ok "line.yaml: flow is for type video" $?
 y 'backlog: { group: backlog,      file: flows/video/backlog.md, manual: \[film\] }'
-ok "pack.yaml: backlog moves by hand to film" $?
+ok "line.yaml: backlog moves by hand to film" $?
 y 'film:    { group: video-makers, file: flows/video/film.md,    outcomes: { done: pick, storyboard: pick, question: pick }, manual: \[backlog\] }'
-ok "pack.yaml: film stage routes to video-makers with done, storyboard and question to pick" $?
+ok "line.yaml: film stage routes to video-makers with done, storyboard and question to pick" $?
 y 'pick:    { group: decisions,    file: flows/video/pick.md,    manual: \[picked, film, backlog\] }'
-ok "pack.yaml: pick moves by hand to picked, film or backlog" $?
+ok "line.yaml: pick moves by hand to picked, film or backlog" $?
 y 'picked:  { end: true }'
-ok "pack.yaml: flow ends at picked" $?
+ok "line.yaml: flow ends at picked" $?
 y 'video-makers: { agent: roles/video-maker.md, limit: 1 }'
-ok "pack.yaml: video-makers group has limit 1" $?
+ok "line.yaml: video-makers group has limit 1" $?
 ! y 'builders'
-ok "pack.yaml: no builders group" $?
+ok "line.yaml: no builders group" $?
 ! y 'run:'
-ok "pack.yaml: no run: script group" $?
+ok "line.yaml: no run: script group" $?
 y 'stages: \[pick\]'
-ok "pack.yaml: yardmaster hears pick" $?
+ok "line.yaml: yardmaster hears pick" $?
 ! y '^    role:'
-ok "pack.yaml: yardmaster carries no role" $?
+ok "line.yaml: yardmaster carries no role" $?
 
 for need in '^  - git$' '^  - node$' '^  - npm$' '^  - ffmpeg$' '^  - ffprobe$' \
             '^  - name: chrome$' '^    env: SHOT_CHROME$'; do
   y "$need"
-  ok "pack.yaml: needs matches $need" $?
+  ok "line.yaml: needs matches $need" $?
 done
 
 # ---- closed -----------------------------------------------------------------
