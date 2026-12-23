@@ -7,17 +7,19 @@
 #
 # A reply is one plain mail sent by Cloudflare's Email Sending API (POST
 # <base>/email/sending/send): to the sender of the answered mail, from the
-# one address that mail came to, with the headers that keep it in the
-# sender's thread. Cloudflare takes no idempotency key, so posted finds
-# nothing, and a reply retried after a lost answer sends the same mail
-# twice.
+# yard's own address, which the operator writes to
+# ~/.yardr/cloudflare-email.address (SETUP.md, step 10) and no header of the
+# mail names, with the headers that keep it in the sender's thread.
+# Cloudflare takes no idempotency key, so posted finds nothing, and a reply
+# retried after a lost answer sends the same mail twice.
 set -euo pipefail
 in=$(cat)
 arg() { jq -r --arg k "$1" '.[$k] // ""' <<<"$in"; }
 
-# The request body, from the delivery being answered. A line break in what
-# becomes an address or a header is refused. Single quotes hold both jq
-# programs, so neither may contain one.
+# The request body, from the delivery being answered and $from, the yard's
+# own address. A line break in what the delivery makes an address or a
+# header of is refused. Single quotes hold both jq programs, so neither may
+# contain one.
 request='
 def oneline($what): if test("[\r\n]") then "there is a line break in \($what), so nothing was sent\n" | halt_error(1) else . end;
 def message_id:
@@ -37,7 +39,7 @@ def fit:
 # A mail with In-Reply-To alone has no References, and its thread is that id.
 | ((if $refs != [] then $refs elif (.thread // "") != "" and .thread != $message then [.thread] else [] end)
    + [$message] | map(oneline("an id"))) as $ids
-| {from: (.fields.to[0] | oneline("the address the mail came to")),
+| {from: $from,
    to: (.actor.id // "" | oneline("the address of the sender")),
    subject: ("Re: " + (.fields.subject[0] // "" | oneline("the subject") | sub("^(\\s*re\\s*:)+\\s*"; ""; "i"))),
    text: .body,
@@ -76,9 +78,32 @@ reply) # POST <base>/email/sending/send
   # Both are refused before any request. A mail heard before replies were
   # set up has no message, and an older yardr hands none over.
   [ -n "$(arg message)" ] || { echo "this mail arrived before replies were set up, or this yardr is too old to answer it" >&2; exit 1; }
-  n=$(jq '.fields.to // [] | length' <<<"$in")
-  [ "$n" = 1 ] || { echo "cannot tell which address is the yard's: the mail's To names $n addresses, not one" >&2; exit 1; }
-  payload=$(jq -c "$request" <<<"$in")
+  # The From is the address the operator wrote down, never one a header of
+  # the mail names: the sender writes those, and would choose it.
+  own_address_missing() {
+    echo "the yard's own address is not set: write it to ~/.yardr/cloudflare-email.address (SETUP.md, step 10)" >&2
+    exit 1
+  }
+  address_file=$HOME/.yardr/cloudflare-email.address
+  from=
+  extra=
+  if ! { exec 3<"$address_file"; } 2>/dev/null; then
+    own_address_missing
+  fi
+  # Keep the line boundary: command substitution would strip every final
+  # newline and accept an address followed by a blank second line.
+  if ! IFS= read -r from <&3 && [ -z "$from" ]; then
+    exec 3<&-
+    own_address_missing
+  fi
+  if IFS= read -r extra <&3 || [ -n "$extra" ]; then
+    exec 3<&-
+    own_address_missing
+  fi
+  exec 3<&-
+  plain='^[^@[:space:],<>]+@[^@[:space:],<>]+$'
+  [[ $from =~ $plain ]] || own_address_missing
+  payload=$(jq -c --arg from "$from" "$request" <<<"$in")
   # The token goes to curl in a config read from a process-substitution
   # descriptor, and the mail on stdin as the request body: neither is in
   # an argument list, which every process on the machine can read.

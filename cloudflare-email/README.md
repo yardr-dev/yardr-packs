@@ -3,9 +3,10 @@
 Mail to one address through Cloudflare Email Routing and a Worker: what
 is sent there reaches the yard as a hook event and the yardmaster's
 inbox, as the declared source `cloudflare-email`, and `yardr reply`
-answers it from that address. Only the Email Routing rule says which
-address that is (SETUP.md, step 7). The yard sends no first mail.
-Nothing here is compiled into yardr; apply it with:
+answers it from the yard's own address. Only the Email Routing rule says
+which address is heard (SETUP.md, step 7), and the operator writes down
+the one replies go from (step 10). The yard sends no first mail. Nothing
+here is compiled into yardr; apply it with:
 
 Commands below call the connector's directory (the
 `cloudflare-email` directory of the yardr-packs checkout) `<connector dir>`.
@@ -69,7 +70,10 @@ API](https://developers.cloudflare.com/email-service/api/send-emails/rest-api/)
 (`POST /accounts/{account_id}/email/sending/send`, the account being the
 source's `site`):
 
-- to the sender of the answered mail, from the one address in its To;
+- to the sender of the answered mail, from the yard's own address, which
+  the operator writes to `~/.yardr/cloudflare-email.address` (SETUP.md,
+  step 10), whatever the mail's headers name; without one plain address
+  there, nothing is sent;
 - `Re:` and their subject, never `Re: Re:`;
 - `In-Reply-To` their Message-ID, and `References` theirs (where they
   sent none, their `In-Reply-To`) and then that Message-ID, cut to the

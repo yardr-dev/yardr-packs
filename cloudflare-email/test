@@ -58,6 +58,13 @@ trap 'exit 1' HUP INT TERM
 token=cf-canary-7f3a9c2e41b8d605
 base=https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef
 sent='{"success":true,"errors":[],"messages":[],"result":{"message_id":"<sent-1@example.com>","delivered":["ada@example.com"],"permanent_bounces":[],"queued":[],"suppressed_recipients":[]}}'
+# own is what the file in thread's HOME holds that the operator writes the
+# yard's address to (SETUP.md, step 10), - for no file; usual is what their
+# printf '%s\n' writes. The address is none of the mails' To, so each request
+# sent shows where its From came from.
+usual='yard@example.org
+'
+own=$usual
 if [ "$(PATH="$stand:$PATH" command -v curl)" != "$stand/curl" ]; then
   echo "test: the stand-in curl is not the first curl on PATH"
   exit 1
@@ -70,7 +77,8 @@ n=0
 run() {
   n=$((n + 1))
   d=$work/$n
-  mkdir "$d"
+  mkdir "$d" "$d/.yardr"
+  [ "$own" = - ] || printf '%s' "$own" >"$d/.yardr/cloudflare-email.address"
   printf '%s' "$2" >"$d/in"
   printf '%s' "${3:-$sent}" >"$d/answer"
   echo "${4:-200}" >"$d/status"
@@ -122,27 +130,33 @@ $4"
 }
 
 first=$(input plain)
-sends "reply to a first mail" "$first" \
-  '{"from":"yardmaster@example.com","to":"ada@example.com","subject":"Re: Can the shed land on Monday?","text":"Monday works.","headers":{"In-Reply-To":"<plain-1@example.com>","References":"<plain-1@example.com>","Auto-Submitted":"auto-replied"}}'
+first_sent='{"from":"yard@example.org","to":"ada@example.com","subject":"Re: Can the shed land on Monday?","text":"Monday works.","headers":{"In-Reply-To":"<plain-1@example.com>","References":"<plain-1@example.com>","Auto-Submitted":"auto-replied"}}'
+sends "reply to a first mail" "$first" "$first_sent"
 # The first run is the one that shows the arguments are kept at all: a
 # stand-in that kept none would find the token in none.
 grep -qx -- '--data-binary' "$work/1/argv" && grep -qx -- '-c' "$work/1/argv"
 ok "the arguments of curl and jq are kept, to look for the token in" $?
+# The sender writes To, and it need not name the yard at all (Cc, Bcc): every
+# reply goes out from the file's address.
+sends "reply to a mail with two addresses in To" "$(input html)" \
+  '{"from":"yard@example.org","to":"reports@example.com","subject":"Re: Weekly shed report","text":"Monday works.","headers":{"In-Reply-To":"<html-2@example.com>","References":"<html-2@example.com>","Auto-Submitted":"auto-replied"}}'
+sends "reply to a mail whose To is another person's address alone" "$(input plain '.fields.to = ["eve@example.com"]')" "$first_sent"
+sends "reply to a mail with no To" "$(input plain '.fields.to = []')" "$first_sent"
 sends "reply to a mail later in a thread, whose subject has its Re: already" "$(input reply)" \
-  '{"from":"yardmaster@example.com","to":"mckean@example.com","subject":"Re: Can the shed land on Monday?","text":"Monday works.","headers":{"In-Reply-To":"<reply-3@example.com>","References":"<root-9@example.com> <mid-7@example.com> <reply-3@example.com>","Auto-Submitted":"auto-replied"}}'
+  '{"from":"yard@example.org","to":"mckean@example.com","subject":"Re: Can the shed land on Monday?","text":"Monday works.","headers":{"In-Reply-To":"<reply-3@example.com>","References":"<root-9@example.com> <mid-7@example.com> <reply-3@example.com>","Auto-Submitted":"auto-replied"}}'
 sends "reply to a mail with In-Reply-To and no References names both" "$(input reply '.thread = "<mid-7@example.com>" | .fields.references = []')" \
-  '{"from":"yardmaster@example.com","to":"mckean@example.com","subject":"Re: Can the shed land on Monday?","text":"Monday works.","headers":{"In-Reply-To":"<reply-3@example.com>","References":"<mid-7@example.com> <reply-3@example.com>","Auto-Submitted":"auto-replied"}}'
+  '{"from":"yard@example.org","to":"mckean@example.com","subject":"Re: Can the shed land on Monday?","text":"Monday works.","headers":{"In-Reply-To":"<reply-3@example.com>","References":"<mid-7@example.com> <reply-3@example.com>","Auto-Submitted":"auto-replied"}}'
 sends "reply keeps one Re:, however theirs wrote it" "$(input plain '.fields.subject = ["RE: re : Re:Can the shed land on Monday?"]')" \
-  '{"from":"yardmaster@example.com","to":"ada@example.com","subject":"Re: Can the shed land on Monday?","text":"Monday works.","headers":{"In-Reply-To":"<plain-1@example.com>","References":"<plain-1@example.com>","Auto-Submitted":"auto-replied"}}'
+  '{"from":"yard@example.org","to":"ada@example.com","subject":"Re: Can the shed land on Monday?","text":"Monday works.","headers":{"In-Reply-To":"<plain-1@example.com>","References":"<plain-1@example.com>","Auto-Submitted":"auto-replied"}}'
 sends "reply keeps a subject that only starts with Re" "$(input plain '.fields.subject = ["Regarding: the shed"]')" \
-  '{"from":"yardmaster@example.com","to":"ada@example.com","subject":"Re: Regarding: the shed","text":"Monday works.","headers":{"In-Reply-To":"<plain-1@example.com>","References":"<plain-1@example.com>","Auto-Submitted":"auto-replied"}}'
+  '{"from":"yard@example.org","to":"ada@example.com","subject":"Re: Regarding: the shed","text":"Monday works.","headers":{"In-Reply-To":"<plain-1@example.com>","References":"<plain-1@example.com>","Auto-Submitted":"auto-replied"}}'
 # A long References: an id of 32 bytes first, then 69 of 31 and the mail's
 # own 31. 32 and 63 times 32 (a space and an id) make 2,048 exactly, so the
 # first stays and the newest 63 with it, the mail's own among them.
 ids='def id($n; $width): "<" + (("0" * $width + ($n | tostring))[-$width:]) + "@example.com>";'
 sends "reply cuts a long References to 2,048 bytes, keeping the first id and the newest" \
   "$(input plain "$ids"'.message = id(70; 17) | .thread = id(0; 18) | .fields.references = [id(0; 18), (range(1; 70) | id(.; 17))]')" \
-  "$(jq -cn "$ids"'{from: "yardmaster@example.com", to: "ada@example.com", subject: "Re: Can the shed land on Monday?", text: "Monday works.",
+  "$(jq -cn "$ids"'{from: "yard@example.org", to: "ada@example.com", subject: "Re: Can the shed land on Monday?", text: "Monday works.",
       headers: {"In-Reply-To": id(70; 17), References: ([id(0; 18), (range(8; 71) | id(.; 17))] | join(" ")), "Auto-Submitted": "auto-replied"}}')"
 jq -e '(.headers.References | utf8bytelength) == 2048' "$d/body" >/dev/null
 ok "the cut References is 2,048 bytes, all a header value takes" $?
@@ -157,16 +171,32 @@ run reply "$first" '{"success":true,"errors":[],"messages":[],"result":{"message
 [ "$rc" = 0 ] && [ "$(cat "$d/out")" = '{"id":"<sent-1@example.com>"}' ]
 ok "a reply Cloudflare queues is sent" $?
 
-yard="cannot tell which address is the yard's: the mail's To names"
-refuses "a mail that came to two addresses is refused" "$(input html)" "$yard 2 addresses, not one"
-refuses "a mail whose To names no address is refused" "$(input plain '.fields.to = []')" "$yard 0 addresses, not one"
+# refuses_address <name> <what the file holds, - for none>: no reply goes out
+# from that, and the mail's To is no stand-in for it.
+refuses_address() {
+  own=$2
+  refuses "$1" "$first" "the yard's own address is not set: write it to ~/.yardr/cloudflare-email.address (SETUP.md, step 10)"
+  own=$usual
+}
+refuses_address "no address file is refused" -
+refuses_address "an empty address file is refused" ''
+refuses_address "an address file of two lines is refused" 'yard@example.org
+eve@example.com
+'
+refuses_address "an address file with a blank second line is refused" 'yard@example.org
+
+'
+refuses_address "a name with an address in angle brackets is refused" 'The Yard <yard@example.org>
+'
+for bad in 'yard' 'yard @example.org' 'yard@example.org,eve@example.com' '<yard@example.org>'; do
+  refuses_address "an address file holding $bad is refused" "$bad"
+done
 old='this mail arrived before replies were set up, or this yardr is too old to answer it'
 refuses "a mail heard before replies were set up is refused" "$(input plain '.message = "" | del(.fields.references)')" "$old"
 refuses "an older yardr, which hands no message, is refused" "$(input plain 'del(.message, .actor, .fields)')" "$old"
 broken='there is a line break in'
 refuses "a line break in the subject is refused" "$(input plain '.fields.subject = ["Shed\r\nBcc: eve@example.com"]')" "$broken the subject, so nothing was sent"
 refuses "a line break in the sender's address is refused" "$(input plain '.actor.id = "ada@example.com\neve@example.com"')" "$broken the address of the sender, so nothing was sent"
-refuses "a line break in the address it came to is refused" "$(input plain '.fields.to = ["yardmaster@example.com\r"]')" "$broken the address the mail came to, so nothing was sent"
 refuses "a line break in the Message-ID is refused" "$(input plain '.message = "<a\n@example.com>"')" "$broken an id, so nothing was sent"
 refuses "a line break in an id of the References is refused" "$(input reply '.fields.references[0] = "<a\n@example.com>"')" "$broken an id, so nothing was sent"
 

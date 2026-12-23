@@ -1,8 +1,8 @@
 # Mail as a declared source: the messages sent to one address, heard
 # through a Cloudflare Email Worker that POSTs one JSON object per
-# message to the yard's hook, and answered from that address through
-# Cloudflare's Email Sending API. The Worker is deployed from this
-# pack (SETUP.md); the yard hears only what it posts.
+# message to the yard's hook, and answered from the yard's own address
+# through Cloudflare's Email Sending API. The Worker is deployed from
+# this pack (SETUP.md); the yard hears only what it posts.
 #
 # The Worker signs the exact bytes it sends with HMAC-SHA256 under the
 # hook's secret, hex in X-Email-Signature, and puts the mail's
@@ -97,7 +97,7 @@ identity:
 
 # ---- what the yard does in its threads ------------------------------------
 # A mail is answered by mail: thread.reply sends the words to the mail's
-# sender, from the address it came to, in the sender's thread
+# sender, from the yard's own address, in the sender's thread
 # (cloudflare-email/thread). Cloudflare takes no idempotency key, so posted
 # finds nothing and a reply retried after a lost answer may be sent twice;
 # read lists nothing, for the yard keeps what arrived.

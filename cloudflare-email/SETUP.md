@@ -7,7 +7,7 @@ hook event and the yardmaster's inbox, through Cloudflare Email Routing
 and a Worker. What the operator writes to the address reaches the
 yardmaster's inbox, after the mapping card below says who wrote it.
 
-The yard can also answer such a mail, with a plain mail from the same
+The yard can also answer such a mail, with a plain mail from its own
 address (`yardr reply`). Replies are optional: step 10 sets them up,
 and without it the yard only hears. It sends no first mail, and no
 notify or attachment fetch is set up here.
@@ -220,27 +220,34 @@ alternative.
    removed by `yardr source ignore cloudflare-email --rm <id>`, which
    hears them again with a fresh card.
 10. **Replies, optional.** `yardr reply <seq> <text>` on a heard mail
-    sends a plain mail back to its sender, from the address it came to,
+    sends a plain mail back to its sender, from the yard's own address,
     in the same thread of their mail program. A yard that applied this
     connector before it could reply applies it again (step 1). A mail
     heard before that cannot be answered.
 
-    A reply has two limits:
+    Before setting replies up, check which Email Routing addresses now
+    reach this Worker:
+    ```sh
+    yardr call cloudflare email_rules zone=<zone id>
+    ```
+    If more than one address reaches it, ask the operator which one
+    should appear as the sender of replies.
 
-    - It answers only a mail that came to exactly one address: with two
-      or more in To, or none, `yardr reply` refuses, since it cannot tell
-      which address is the yard's. The one address in To is taken for
-      the yard's own, so a mail that reached the yard by Cc or Bcc, with
-      one other address in To, is answered from that one (Cloudflare
-      refuses it where the account does not send from that domain).
-    - Cloudflare takes no key that would tell a retry from a new mail,
-      so a retry after a lost answer may send the same mail twice.
+    A reply has one limit: Cloudflare takes no key that would tell a
+    retry from a new mail, so a retry after a lost answer may send the
+    same mail twice.
 
     First, the domain of `<address>` must be one the account sends from:
     in the Cloudflare dashboard, under Email Service, Email Sending,
     onboard it. That adds records under `cf-bounce.<domain>`, and, where
     the domain has no DMARC record, one with `p=reject`, which holds for
     the mail other services send for the domain too.
+
+    Next, write `<address>` down: every reply goes out from this address,
+    whichever way the mail came.
+    ```sh
+    printf '%s\n' '<address>' > ~/.yardr/cloudflare-email.address
+    ```
 
     Then make an API token in Cloudflare (My Profile, API Tokens, Create
     Custom Token) with the one permission **Email Sending: Edit**, on
@@ -289,4 +296,5 @@ alternative.
     yardr hook rm cloudflare-email
     ```
     Events the hook accepted are kept. Where replies were set up, delete
-    their token in Cloudflare too.
+    their token in Cloudflare too, and the file
+    `~/.yardr/cloudflare-email.address`.

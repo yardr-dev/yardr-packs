@@ -3,7 +3,7 @@
 # no depot. What mail is here: one envelope per message sent to that
 # address, heard through a Cloudflare Email Worker that POSTs each
 # message to the yard's hook, signed with the hook's secret, and
-# answered from the address it came to with yardr reply, through
+# answered from the yard's own address with yardr reply, through
 # Cloudflare's Email Sending API. The pack is written for pack API 22,
 # the first that hands a reply command the mail it answers.
 #
