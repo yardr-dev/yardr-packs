@@ -114,13 +114,52 @@ describe('email', () => {
     assert.deepEqual(body.references, ['<root-9@example.com>', '<mid-7@example.com>']);
   });
 
-  it('rejects a message over 1 MiB raw, and posts nothing', async () => {
-    const msg = message(eml('plain.eml'));
-    msg.rawSize = 1024 * 1024 + 1;
-    await handler.email(msg, env, {});
+  it('rejects a message over 1 MiB raw, or without exactly one From address, and posts nothing', async () => {
+    const big = message(eml('plain.eml'));
+    big.rawSize = 1024 * 1024 + 1;
+    await handler.email(big, env, {});
 
-    assert.equal(msg.rejected, 'Message over 1 MiB');
+    assert.equal(big.rejected, 'Message over 1 MiB');
     assert.equal(posted, null);
+
+    const doubtful = {
+      'two From headers': 'From: ada@example.com\nFrom: eve@example.net\n',
+      'two From headers, the other way round': 'From: eve@example.net\nFrom: ada@example.com\n',
+      'a second spelt "From :"': 'From: ada@example.com\nFrom : eve@example.net\n',
+      'a second spelt FROM:': 'From: ada@example.com\nFROM: eve@example.net\n',
+      'two addresses in one header': 'From: ada@example.com, eve@example.net\n',
+      'a group of two': 'From: both: ada@example.com, eve@example.net;\n',
+      'no From': '',
+      'an empty From': 'From:\n',
+      'a name and no address': 'From: Ada\n',
+      'a quoted name with an @ and no address': 'From: "ada@example.com"\n',
+      'a quoted name and comment with @ but no address': 'From: "ada@example.com" (note@elsewhere)\n',
+      'an encoded name and no address': 'From: =?utf-8?B?SsO8cmdlbg==?=\n',
+    };
+    for (const [what, headers] of Object.entries(doubtful)) {
+      const msg = message(`${headers}To: yardmaster@yardr.dev\n\nbare\n`);
+      await handler.email(msg, env, {});
+
+      assert.equal(msg.rejected, 'Not exactly one From address', what);
+      assert.equal(posted, null, what);
+    }
+  });
+
+  it('posts the one address From names', async () => {
+    const mails = {
+      'a plain address': 'From: ada@example.com\n\nbare\n',
+      'a quoted name that holds an @': 'From: "eve@example.net" <ada@example.com>\n\nbare\n',
+      'a group of one': 'From: one: ada@example.com;\n\nbare\n',
+      'a body line that starts From:': 'From: ada@example.com\n\nFrom: eve@example.net\n',
+    };
+    for (const [what, raw] of Object.entries(mails)) {
+      posted = null;
+      const msg = message(raw);
+      await handler.email(msg, env, {});
+
+      assert.equal(msg.rejected, null, what);
+      assert.equal(JSON.parse(posted.body.toString()).from.address, 'ada@example.com', what);
+    }
   });
 
   it('throws on a non-2xx answer, so the MTA retries', async () => {
@@ -141,15 +180,13 @@ describe('email', () => {
     assert.equal(body.text.length, 64 * 1024);
   });
 
-  it('falls back to the envelope where headers are missing', async () => {
-    const msg = message('Subject: no addresses\n\nbare\n', {
-      from: 'envelope-from@example.com',
+  it('falls back to the envelope where To is missing', async () => {
+    const msg = message('From: ada@example.com\nSubject: no recipient\n\nbare\n', {
       to: 'envelope-to@example.com',
     });
     await handler.email(msg, env, {});
 
     const body = JSON.parse(posted.body.toString());
-    assert.equal(body.from.address, 'envelope-from@example.com');
     assert.deepEqual(body.to, ['envelope-to@example.com']);
   });
 });

@@ -6,10 +6,13 @@
 // the operator's to deploy (SETUP.md).
 //
 // A message over 1 MiB raw is rejected, never posted: the yard refuses
-// bodies over its own bound, and postage is wasted on one. Anything else
-// is posted, whatever its authentication results say: the email()
-// runtime API (Cloudflare's docs, 15 Oct 2026) exposes no SPF/DKIM/DMARC
-// verdict property, and the only documented carrier, the
+// bodies over its own bound, and postage is wasted on one. So is a
+// message that does not name exactly one From address: the yard hears a
+// mapped sender's mail as that person's word, so the Worker neither picks
+// one of several nor takes the envelope's sender for a missing one.
+// Anything else is posted, whatever its authentication results say: the
+// email() runtime API (Cloudflare's docs, 15 Oct 2026) exposes no
+// SPF/DKIM/DMARC verdict property, and the only documented carrier, the
 // ARC-Authentication-Results header Cloudflare adds when it forwards,
 // is undocumented on the Worker path and unverifiable without an ARC
 // chain check, so the Worker does not reject on it (README.md).
@@ -17,6 +20,7 @@
 // A non-2xx answer throws, so the sending MTA retries later; a reject
 // (setReject) answers 5xx, and the message is refused for good.
 import PostalMime from 'postal-mime';
+import { addressParser } from 'postal-mime';
 
 // Above this many raw bytes the message is rejected, never posted.
 const MAX_RAW_BYTES = 1024 * 1024;
@@ -31,7 +35,12 @@ export default {
     }
     const raw = new Uint8Array(await new Response(message.raw).arrayBuffer());
     const mail = await PostalMime.parse(raw);
-    const body = toHookBody(mail, message);
+    const sender = soleSender(mail);
+    if (!sender) {
+      message.setReject('Not exactly one From address');
+      return;
+    }
+    const body = toHookBody(mail, sender, message);
     // The signature covers the exact bytes sent, hex with no prefix.
     const bytes = new TextEncoder().encode(JSON.stringify(body));
     const hookURL = new URL(env.YARD_HOOK_URL);
@@ -53,17 +62,77 @@ export default {
   },
 };
 
+// The one mailbox the mail names as its sender, or null where it leaves
+// any doubt: not exactly one From header, or not exactly one address in
+// it. mail.from will not do, as postal-mime picks one where there are
+// several.
+function soleSender(mail) {
+  const headers = mail.headers.filter((h) => h.key === 'from');
+  if (headers.length !== 1) {
+    return null;
+  }
+  const mailboxes = addressParser(headers[0].value, { flatten: true });
+  // postal-mime can hand back an encoded name, still undecoded, as the
+  // address. It also treats a quoted name like "ada@example.com" as an
+  // address, so the @ must be outside quotes and comments in the header.
+  if (
+    mailboxes.length !== 1 ||
+    !mailboxes[0].address.includes('@') ||
+    !hasUnquotedAt(headers[0].value)
+  ) {
+    return null;
+  }
+  return mailboxes[0];
+}
+
+function hasUnquotedAt(value) {
+  let quoted = false;
+  let commentDepth = 0;
+  let escaped = false;
+  for (const char of value) {
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+    if (quoted) {
+      if (char === '\\') {
+        escaped = true;
+      } else if (char === '"') {
+        quoted = false;
+      }
+      continue;
+    }
+    if (commentDepth > 0) {
+      if (char === '\\') {
+        escaped = true;
+      } else if (char === '(') {
+        commentDepth++;
+      } else if (char === ')') {
+        commentDepth--;
+      }
+      continue;
+    }
+    if (char === '"') {
+      quoted = !quoted;
+    } else if (char === '(') {
+      commentDepth = 1;
+    } else if (char === '@') {
+      return true;
+    }
+  }
+  return false;
+}
+
 // The hook's body: what cloudflare-email.yaml's normalize reads. Attachments are
 // listed, never carried: names, sizes and types cross; the bytes stay
 // in the mail.
-function toHookBody(mail, message) {
-  const from = mailbox(mail.from);
+function toHookBody(mail, sender, message) {
   const to = addresses(mail.to);
   return {
     message_id: mail.messageId ?? '',
     from: {
-      address: from.address || message.from || '',
-      name: from.name,
+      address: sender.address,
+      name: sender.name,
     },
     to: to.length > 0 ? to : message.to ? [message.to] : [],
     subject: mail.subject ?? '',
@@ -77,17 +146,6 @@ function toHookBody(mail, message) {
       type: a.mimeType ?? '',
     })),
   };
-}
-
-// One address: a mailbox, or the first member of a group.
-function mailbox(addr) {
-  if (!addr) {
-    return { address: '', name: '' };
-  }
-  if (addr.group) {
-    return mailbox(addr.group[0]);
-  }
-  return { address: addr.address ?? '', name: addr.name ?? '' };
 }
 
 // An address list, flattened: groups contribute their members.
