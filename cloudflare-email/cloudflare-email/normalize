@@ -13,6 +13,10 @@
 # In-Reply-To, else the Message-ID itself. The sender's address is
 # carried lowercased, as actor.id and as fields.sender, which hear
 # matches by identity; the declaration folds a stored key the same way.
+#
+# message is the Message-ID, and fields.references the mail's References:
+# yardr hands both to thread.reply, which writes them into the headers
+# of the answer so that it lands in the same thread.
 exec jq -c '
 def str($v): if ($v | type) == "string" then $v elif $v == null then "" else "\($v)" end;
 # trunc is hooks.truncate: whitespace collapsed, at most 500 runes. The jq
@@ -24,11 +28,12 @@ def trunc: (gsub("^[[:space:]]+|[[:space:]]+$"; "") | gsub("[[:space:]]+"; " "))
 | (str($b.from.name)) as $name
 | (($b.references // []) | map(select(type == "string" and . != ""))) as $refs
 | (if ($refs | length) > 0 then $refs[0] elif str($b.in_reply_to) != "" then str($b.in_reply_to) else str($b.message_id) end) as $thread
-| {source: "cloudflare-email", type: "message", action: "received",
+| {source: "cloudflare-email", type: "message", action: "received", message: str($b.message_id),
    actor: {id: $sender, name: (if $name != "" then $name else $sender end)},
    thread: {id: $thread, title: str($b.subject)},
    text: (str($b.text) | trunc), mentions: [],
    fields: {sender: [$sender],
             to: (($b.to // []) | map(select(type == "string" and . != ""))),
-            subject: [str($b.subject)]}}
+            subject: [str($b.subject)],
+            references: $refs}}
 '

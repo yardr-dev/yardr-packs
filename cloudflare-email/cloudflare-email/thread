@@ -1,0 +1,100 @@
+#!/bin/bash
+# thread: what the yard does in a mail's thread: reply, posted, read. One
+# JSON object on stdin, one on stdout, as the thread key of the
+# declaration says. CLOUDFLARE_EMAIL_TOKEN and YARDR_SOURCE_BASE, the
+# declaration's base (https://api.cloudflare.com/client/v4/accounts/<account
+# id>), are in the environment. Needs curl and jq.
+#
+# A reply is one plain mail sent by Cloudflare's Email Sending API (POST
+# <base>/email/sending/send): to the sender of the answered mail, from the
+# one address that mail came to, with the headers that keep it in the
+# sender's thread. Cloudflare takes no idempotency key, so posted finds
+# nothing, and a reply retried after a lost answer sends the same mail
+# twice.
+set -euo pipefail
+in=$(cat)
+arg() { jq -r --arg k "$1" '.[$k] // ""' <<<"$in"; }
+
+# The request body, from the delivery being answered. A line break in what
+# becomes an address or a header is refused. Single quotes hold both jq
+# programs, so neither may contain one.
+request='
+def oneline($what): if test("[\r\n]") then "there is a line break in \($what), so nothing was sent\n" | halt_error(1) else . end;
+def message_id:
+  oneline("an id")
+  | if utf8bytelength > 2048 then "an id is longer than 2,048 bytes, so nothing was sent\n" | halt_error(1) else . end;
+# A header value is at most 2,048 bytes: the first id of the thread stays,
+# and with it as many of the last as fit, as mail programs cut References.
+def fit:
+  . as $ids
+  | ($ids[0] | message_id) as $first
+  | (2048 - ($ids[0] | utf8bytelength)) as $room
+  | ([foreach ($ids[1:] | reverse[]) as $id (0; . + 1 + ($id | utf8bytelength); select(. <= $room))] | length) as $n
+  | [$first] + $ids[($ids | length) - $n:];
+
+(.message | message_id) as $message
+| (.fields.references // []) as $refs
+# A mail with In-Reply-To alone has no References, and its thread is that id.
+| ((if $refs != [] then $refs elif (.thread // "") != "" and .thread != $message then [.thread] else [] end)
+   + [$message] | map(oneline("an id"))) as $ids
+| {from: (.fields.to[0] | oneline("the address the mail came to")),
+   to: (.actor.id // "" | oneline("the address of the sender")),
+   subject: ("Re: " + (.fields.subject[0] // "" | oneline("the subject") | sub("^(\\s*re\\s*:)+\\s*"; ""; "i"))),
+   text: .body,
+   headers: {"In-Reply-To": $message, "References": ($ids | fit | join(" ")), "Auto-Submitted": "auto-replied"}}
+'
+
+# The answer to the yard, from the request and what Cloudflare answered
+# (.[1], absent where it answered nothing readable). Of a refusal it prints
+# the code and message alone, never the rest of the answer.
+answer='
+def refuse($why): "\($why)\n" | halt_error(1);
+.[0].to as $to
+| (.[1] | objects) // {} | . as $a
+| [$a.errors[]? | objects] as $errors
+| def listed($list): any($a.result[$list]?[]?; ascii_downcase == ($to | ascii_downcase));
+  if $a.success != true then
+    if any($errors[]; .code == 10208) then
+      refuse("Cloudflare did not send this: on the Free plan it delivers only to verified destination addresses of the account, and \($to) is not one.")
+    elif $errors != [] then
+      refuse("Cloudflare did not send this: " + ([$errors[] | "\(.code) \(.message)"] | join("; ")))
+    else
+      refuse("Cloudflare did not say that it sent this")
+    end
+  elif listed("permanent_bounces") then refuse("Cloudflare did not deliver this: \($to) bounced for good")
+  elif listed("suppressed_recipients") then refuse("Cloudflare did not send this: \($to) is on the suppression list of the account")
+  else
+    ($a.result.message_id // "") as $id
+    | if ($id | type) != "string" or $id == "" then refuse("Cloudflare did not say that it sent this") else {id: $id} end
+  end
+'
+
+case "$1" in
+reply) # POST <base>/email/sending/send
+  : "${CLOUDFLARE_EMAIL_TOKEN:?CLOUDFLARE_EMAIL_TOKEN is not set}"
+  : "${YARDR_SOURCE_BASE:?YARDR_SOURCE_BASE is not set}"
+  # Both are refused before any request. A mail heard before replies were
+  # set up has no message, and an older yardr hands none over.
+  [ -n "$(arg message)" ] || { echo "this mail arrived before replies were set up, or this yardr is too old to answer it" >&2; exit 1; }
+  n=$(jq '.fields.to // [] | length' <<<"$in")
+  [ "$n" = 1 ] || { echo "cannot tell which address is the yard's: the mail's To names $n addresses, not one" >&2; exit 1; }
+  payload=$(jq -c "$request" <<<"$in")
+  # The token goes to curl in a config read from a process-substitution
+  # descriptor, and the mail on stdin as the request body: neither is in
+  # an argument list, which every process on the machine can read.
+  out=$(printf '%s' "$payload" | curl -sS --fail-with-body \
+    -K <(printf 'header = "Authorization: Bearer %s"\n' "$CLOUDFLARE_EMAIL_TOKEN") \
+    -H 'Content-Type: application/json' --data-binary @- \
+    "$YARDR_SOURCE_BASE/email/sending/send") || true
+  # The body says what became of the mail, at any HTTP status; a body that
+  # is not JSON says nothing.
+  jq -e . >/dev/null 2>&1 <<<"$out" || out=
+  printf '%s\n%s\n' "$payload" "$out" | jq -s -c "$answer" ;;
+posted) # {} always: with no idempotency key there is nothing to find, and
+  # a reply retried after a lost answer sends the mail twice.
+  printf '%s' '{}' ;;
+read) # {"messages": []} always: the yard's record holds what arrived, and
+  # there is no mailbox to read a sent mail back from.
+  printf '%s' '{"messages": []}' ;;
+*) echo "unknown: $1" >&2; exit 2 ;;
+esac

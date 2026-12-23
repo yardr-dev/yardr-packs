@@ -7,7 +7,9 @@ hook event and the yardmaster's inbox, through Cloudflare Email Routing
 and a Worker. What the operator writes to the address reaches the
 yardmaster's inbox, after the mapping card below says who wrote it.
 
-Inbound only: the yard never answers from the address, and no reply,
+The yard can also answer such a mail, with a plain mail from the same
+address (`yardr reply`). Replies are optional: step 10 sets them up,
+and without it the yard only hears. It sends no first mail, and no
 notify or attachment fetch is set up here.
 
 The Worker ships ready: `worker/dist/worker.js`, built from
@@ -25,6 +27,8 @@ alternative.
    ```sh
    yardr connector apply <connector dir>
    ```
+   The connector is written for pack API 22: an older yardr refuses it
+   until it is upgraded (`yardr upgrade`).
 2. **The secret and the hook.** The Worker signs each message with this
    secret, and the hook verifies it. The secret lives in a file, mode
    0600, which the hook names. A new file takes its mode from the
@@ -215,10 +219,74 @@ alternative.
    cloudflare-email` and `yardr source ignore cloudflare-email`, and
    removed by `yardr source ignore cloudflare-email --rm <id>`, which
    hears them again with a fresh card.
-10. **Ending hearing.** Delete the Email Routing rule of step 7 — in
-    the dashboard, on either path, since no call deletes a rule — and
-    remove the hook:
+10. **Replies, optional.** `yardr reply <seq> <text>` on a heard mail
+    sends a plain mail back to its sender, from the address it came to,
+    in the same thread of their mail program. A yard that applied this
+    connector before it could reply applies it again (step 1). A mail
+    heard before that cannot be answered.
+
+    A reply has two limits:
+
+    - It answers only a mail that came to exactly one address: with two
+      or more in To, or none, `yardr reply` refuses, since it cannot tell
+      which address is the yard's. The one address in To is taken for
+      the yard's own, so a mail that reached the yard by Cc or Bcc, with
+      one other address in To, is answered from that one (Cloudflare
+      refuses it where the account does not send from that domain).
+    - Cloudflare takes no key that would tell a retry from a new mail,
+      so a retry after a lost answer may send the same mail twice.
+
+    First, the domain of `<address>` must be one the account sends from:
+    in the Cloudflare dashboard, under Email Service, Email Sending,
+    onboard it. That adds records under `cf-bounce.<domain>`, and, where
+    the domain has no DMARC record, one with `p=reject`, which holds for
+    the mail other services send for the domain too.
+
+    Then make an API token in Cloudflare (My Profile, API Tokens, Create
+    Custom Token) with the one permission **Email Sending: Edit**, on
+    the one account. Know what it is: this token can send as any address
+    of the account's sending domains, and the session of the crew member
+    who answers holds it.
+
+    Give the yard the account before the token, since yardr holds a
+    credential back when the address it was given for changes. The
+    account id is step 4's:
+    ```sh
+    yardr bead ask <bead> "Send replies from this Cloudflare account?" --run "source set cloudflare-email site=<account id>" --context "Replies go to Cloudflare's send API under this account; the token is given afterwards, on its own cards."
+    ```
+    An operator may type `yardr source set cloudflare-email
+    site=<account id>` instead. Then the token, on two secret cards, one
+    for the yard and one for the crew member who answers, each answered
+    as step 4's token is:
+    ```sh
+    yardr bead ask <bead> "The Cloudflare token for replies, for the yard" --secret cloudflare-email --context "The token made for replies, with the one permission Email Sending: Edit."
+    ```
+    ```sh
+    yardr bead ask <bead> "The same token, for the yardmaster, who answers" --secret cloudflare-email --for-crew yardmaster --context "The same token as on the yard's card."
+    ```
+    The yard's copy ties the token to that account, so that replies are
+    held back should the address change; a reply is sent with the crew
+    member's copy. A running session does not see a new token: it takes
+    effect when the yardmaster next starts. This starts a fresh session
+    once the running one is idle:
+    ```sh
+    yardr crew restart yardmaster
+    ```
+    Last, the recipients. On Cloudflare's Free plan the yard can write
+    only to addresses verified as destination addresses of the account.
+    List them:
+    ```sh
+    yardr call cloudflare email_addresses account=<account id>
+    ```
+    An address is added in the Cloudflare dashboard, under Email Routing,
+    Destination addresses, and verified by the link Cloudflare mails to
+    it. A reply to any other address sends nothing, and `yardr reply`
+    says that the address is not a verified one.
+11. **Ending.** Delete the Email Routing rule of step 7 — in the
+    dashboard, on either path, since no call deletes a rule — and remove
+    the hook:
     ```sh
     yardr hook rm cloudflare-email
     ```
-    Events the hook accepted are kept.
+    Events the hook accepted are kept. Where replies were set up, delete
+    their token in Cloudflare too.

@@ -1,0 +1,5 @@
+#!/bin/sh
+# jq as it is, with its arguments kept, for the thread test to look for the
+# token in them.
+printf '%s\n' "$@" >>"$STANDIN/argv"
+exec "$REAL_JQ" "$@"

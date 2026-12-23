@@ -4,12 +4,17 @@
 #
 # normalize turns each Worker body in testdata/ into the yard's envelope;
 # its output must match the golden beside it byte for byte, and the
-# declaration must list jq, which normalize runs, under needs. Then the
-# Worker's own tests and the freshness of its committed bundle, where
-# node and its one dependency are present: the Worker is the operator's
-# to deploy (SETUP.md), so a machine without them still passes.
+# declaration must list under needs jq and curl, which the programs run,
+# and under hook.keys every field an envelope carries.
+# thread is run as the yard runs it, with the input yardr makes of a heard
+# mail and a stand-in curl (testdata/bin) that makes no request: what it
+# sends is compared byte for byte, what it refuses sends nothing, and the
+# token is in no argument of anything it runs and in no output.
+# Then the Worker's own tests and the freshness of its committed bundle,
+# where node and its one dependency are present: the Worker is the
+# operator's to deploy (SETUP.md), so a machine without them still passes.
 set -u
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit 1
 fail=0
 for f in testdata/plain.json testdata/html.json testdata/reply.json; do
   g=${f%.json}.golden
@@ -20,16 +25,175 @@ for f in testdata/plain.json testdata/html.json testdata/reply.json; do
     fail=1
   fi
 done
-# normalize runs jq, and the yard names a program missing from the machine
-# only if the declaration lists it under needs. Nothing here reads the file
-# through a yard, which would cost a server for one line: pack check has
-# read that it parses, and this looks that the entry stands.
-if grep -A1 -x 'needs:' cloudflare-email.yaml | grep -qE '^[[:space:]]+- \{ *program: jq[ ,}]'; then
-  echo "test: declaration lists jq under needs ok"
-else
-  echo "test: cloudflare-email.yaml does not list jq under needs, and normalize runs it"
-  fail=1
+# normalize runs jq and thread runs jq and curl, and the yard names a program
+# missing from the machine only if the declaration lists it under needs.
+# Nothing here reads the file through a yard, which would cost a server for
+# one line: pack check has read that it parses, and this looks that the
+# entries stand.
+for p in jq curl; do
+  if sed -n '/^needs:/,$p' cloudflare-email.yaml | grep -qE "^[[:space:]]+- \{ *program: ${p}[ ,}]"; then
+    echo "test: declaration lists $p under needs ok"
+  else
+    echo "test: cloudflare-email.yaml does not list $p under needs, and a program runs it"
+    fail=1
+  fi
+done
+# A field normalize sets is one a subscription may name only where hook.keys
+# lists it.
+keys=$(sed -n 's/^  keys: \[\(.*\)\]$/\1/p' cloudflare-email.yaml | tr -d ' ' | tr ',' ' ')
+for k in $(jq -r '.fields | keys[]' testdata/*.golden | sort -u); do
+  case " $keys " in
+  *" $k "*) ;;
+  *) echo "test: normalize sets the field $k, which hook.keys does not list"; fail=1 ;;
+  esac
+done
+
+# ---- thread -----------------------------------------------------------------
+stand=$PWD/testdata/bin
+real_jq=$(command -v jq) || { echo "test: jq is not on PATH: the pack needs it"; exit 1; }
+work=$(mktemp -d) || exit 1
+trap 'rm -rf "${work:?}"' EXIT
+trap 'exit 1' HUP INT TERM
+# A token made up here, and an account that is no one's.
+token=cf-canary-7f3a9c2e41b8d605
+base=https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef
+sent='{"success":true,"errors":[],"messages":[],"result":{"message_id":"<sent-1@example.com>","delivered":["ada@example.com"],"permanent_bounces":[],"queued":[],"suppressed_recipients":[]}}'
+if [ "$(PATH="$stand:$PATH" command -v curl)" != "$stand/curl" ]; then
+  echo "test: the stand-in curl is not the first curl on PATH"
+  exit 1
 fi
+
+# run <command> <input> [answer [status]]: one run of thread in a directory
+# of its own, $d, where the stand-in answers <answer> at <status>. The token
+# belongs in curl's -K file alone: found anywhere else, the run fails.
+n=0
+run() {
+  n=$((n + 1))
+  d=$work/$n
+  mkdir "$d"
+  printf '%s' "$2" >"$d/in"
+  printf '%s' "${3:-$sent}" >"$d/answer"
+  echo "${4:-200}" >"$d/status"
+  env -i PATH="$stand:$PATH" HOME="$d" TMPDIR="$d" STANDIN="$d" REAL_JQ="$real_jq" \
+    CLOUDFLARE_EMAIL_TOKEN="$token" YARDR_SOURCE_BASE="$base" \
+    ./cloudflare-email/thread "$1" <"$d/in" >"$d/out" 2>"$d/err"
+  rc=$?
+  if grep -qsF "$token" "$d/argv" "$d/body" "$d/out" "$d/err"; then
+    echo "test: thread run $n: the token is outside curl's -K file"
+    fail=1
+  fi
+}
+# input <golden> [jq filter]: what yardr hands thread.reply for the mail of
+# that envelope (answering, in yardr): its message, actor and fields beside
+# the thread and the words. The filter makes another mail of it.
+input() {
+  jq -c '{thread: .thread.id, parent: "", body: "Monday works.", key: "9f2c1b1e-4a7d-4c3e-9b1a-2f6d8e0c5a11",
+          message, actor, fields: (.fields + {speaker: ["ada"]})}' "testdata/$1.golden" | jq -c "${2:-.}"
+}
+# ok <name> <status> [detail]
+ok() { if [ "$2" = 0 ]; then echo "test: $1 ok"; else echo "test: $1 FAILED${3:+: $3}"; fail=1; fi; }
+# sends <name> <input> <request>: the reply succeeds, sends exactly <request>
+# to Cloudflare's send API with the token, and answers the sent mail's id.
+sends() {
+  run reply "$2"
+  printf '%s' "$3" >"$d/want"
+  [ "$rc" = 0 ] && cmp -s "$d/body" "$d/want" && [ ! -s "$d/err" ] &&
+    [ "$(cat "$d/out")" = '{"id":"<sent-1@example.com>"}' ] &&
+    [ "$(cat "$d/url")" = "$base/email/sending/send" ] &&
+    [ "$(cat "$d/config")" = "header = \"Authorization: Bearer $token\"" ]
+  ok "$1" $? "exit $rc: $(cat "$d/err") sent: $(cat "$d/body" 2>/dev/null)"
+}
+# refuses <name> <input> <words>: refused with <words> before any request.
+refuses() {
+  run reply "$2"
+  [ "$rc" != 0 ] && [ ! -e "$d/body" ] && [ ! -s "$d/out" ] && [ "$(cat "$d/err")" = "$3" ]
+  ok "$1" $? "exit $rc: $(cat "$d/err")"
+}
+# fails <name> <status> <answer> <words>: the first mail's reply is sent and
+# fails with <words>, after curl's own line at an error status, and nothing
+# else: what else an answer holds (CANARY) is not printed.
+fails() {
+  run reply "$first" "$3" "$2"
+  want=$4
+  [ "$2" -lt 400 ] || want="curl: (22) The requested URL returned error: $2
+$4"
+  [ "$rc" != 0 ] && [ -e "$d/body" ] && [ ! -s "$d/out" ] && [ "$(cat "$d/err")" = "$want" ]
+  ok "$1" $? "exit $rc: $(cat "$d/err")"
+}
+
+first=$(input plain)
+sends "reply to a first mail" "$first" \
+  '{"from":"yardmaster@example.com","to":"ada@example.com","subject":"Re: Can the shed land on Monday?","text":"Monday works.","headers":{"In-Reply-To":"<plain-1@example.com>","References":"<plain-1@example.com>","Auto-Submitted":"auto-replied"}}'
+# The first run is the one that shows the arguments are kept at all: a
+# stand-in that kept none would find the token in none.
+grep -qx -- '--data-binary' "$work/1/argv" && grep -qx -- '-c' "$work/1/argv"
+ok "the arguments of curl and jq are kept, to look for the token in" $?
+sends "reply to a mail later in a thread, whose subject has its Re: already" "$(input reply)" \
+  '{"from":"yardmaster@example.com","to":"mckean@example.com","subject":"Re: Can the shed land on Monday?","text":"Monday works.","headers":{"In-Reply-To":"<reply-3@example.com>","References":"<root-9@example.com> <mid-7@example.com> <reply-3@example.com>","Auto-Submitted":"auto-replied"}}'
+sends "reply to a mail with In-Reply-To and no References names both" "$(input reply '.thread = "<mid-7@example.com>" | .fields.references = []')" \
+  '{"from":"yardmaster@example.com","to":"mckean@example.com","subject":"Re: Can the shed land on Monday?","text":"Monday works.","headers":{"In-Reply-To":"<reply-3@example.com>","References":"<mid-7@example.com> <reply-3@example.com>","Auto-Submitted":"auto-replied"}}'
+sends "reply keeps one Re:, however theirs wrote it" "$(input plain '.fields.subject = ["RE: re : Re:Can the shed land on Monday?"]')" \
+  '{"from":"yardmaster@example.com","to":"ada@example.com","subject":"Re: Can the shed land on Monday?","text":"Monday works.","headers":{"In-Reply-To":"<plain-1@example.com>","References":"<plain-1@example.com>","Auto-Submitted":"auto-replied"}}'
+sends "reply keeps a subject that only starts with Re" "$(input plain '.fields.subject = ["Regarding: the shed"]')" \
+  '{"from":"yardmaster@example.com","to":"ada@example.com","subject":"Re: Regarding: the shed","text":"Monday works.","headers":{"In-Reply-To":"<plain-1@example.com>","References":"<plain-1@example.com>","Auto-Submitted":"auto-replied"}}'
+# A long References: an id of 32 bytes first, then 69 of 31 and the mail's
+# own 31. 32 and 63 times 32 (a space and an id) make 2,048 exactly, so the
+# first stays and the newest 63 with it, the mail's own among them.
+ids='def id($n; $width): "<" + (("0" * $width + ($n | tostring))[-$width:]) + "@example.com>";'
+sends "reply cuts a long References to 2,048 bytes, keeping the first id and the newest" \
+  "$(input plain "$ids"'.message = id(70; 17) | .thread = id(0; 18) | .fields.references = [id(0; 18), (range(1; 70) | id(.; 17))]')" \
+  "$(jq -cn "$ids"'{from: "yardmaster@example.com", to: "ada@example.com", subject: "Re: Can the shed land on Monday?", text: "Monday works.",
+      headers: {"In-Reply-To": id(70; 17), References: ([id(0; 18), (range(8; 71) | id(.; 17))] | join(" ")), "Auto-Submitted": "auto-replied"}}')"
+jq -e '(.headers.References | utf8bytelength) == 2048' "$d/body" >/dev/null
+ok "the cut References is 2,048 bytes, all a header value takes" $?
+refuses "a Message-ID too long for a header is refused" \
+  "$(input plain '.message = "<" + ("x" * 2049) + ">"')" \
+  "an id is longer than 2,048 bytes, so nothing was sent"
+refuses "a first References id too long for a header is refused" \
+  "$(input reply '.fields.references = ["<" + ("x" * 2049) + ">"]')" \
+  "an id is longer than 2,048 bytes, so nothing was sent"
+# A mail Cloudflare queues was taken too.
+run reply "$first" '{"success":true,"errors":[],"messages":[],"result":{"message_id":"<sent-1@example.com>","delivered":[],"permanent_bounces":[],"queued":["ada@example.com"],"suppressed_recipients":[]}}'
+[ "$rc" = 0 ] && [ "$(cat "$d/out")" = '{"id":"<sent-1@example.com>"}' ]
+ok "a reply Cloudflare queues is sent" $?
+
+yard="cannot tell which address is the yard's: the mail's To names"
+refuses "a mail that came to two addresses is refused" "$(input html)" "$yard 2 addresses, not one"
+refuses "a mail whose To names no address is refused" "$(input plain '.fields.to = []')" "$yard 0 addresses, not one"
+old='this mail arrived before replies were set up, or this yardr is too old to answer it'
+refuses "a mail heard before replies were set up is refused" "$(input plain '.message = "" | del(.fields.references)')" "$old"
+refuses "an older yardr, which hands no message, is refused" "$(input plain 'del(.message, .actor, .fields)')" "$old"
+broken='there is a line break in'
+refuses "a line break in the subject is refused" "$(input plain '.fields.subject = ["Shed\r\nBcc: eve@example.com"]')" "$broken the subject, so nothing was sent"
+refuses "a line break in the sender's address is refused" "$(input plain '.actor.id = "ada@example.com\neve@example.com"')" "$broken the address of the sender, so nothing was sent"
+refuses "a line break in the address it came to is refused" "$(input plain '.fields.to = ["yardmaster@example.com\r"]')" "$broken the address the mail came to, so nothing was sent"
+refuses "a line break in the Message-ID is refused" "$(input plain '.message = "<a\n@example.com>"')" "$broken an id, so nothing was sent"
+refuses "a line break in an id of the References is refused" "$(input reply '.fields.references[0] = "<a\n@example.com>"')" "$broken an id, so nothing was sent"
+
+# refusal <code> <message>: Cloudflare's answer to a request it refuses.
+refusal() {
+  printf '{"success":false,"errors":[{"code":%s,"message":"%s"}],"messages":[{"message":"CANARY"}],"result":null}' "$1" "$2"
+}
+fails "10208 says the recipient is no verified address" 403 "$(refusal 10208 email.sending.error.email.recipient_plan_restricted)" \
+  "Cloudflare did not send this: on the Free plan it delivers only to verified destination addresses of the account, and ada@example.com is not one."
+fails "another error prints Cloudflare's code and message alone" 403 "$(refusal 10204 email.sending.error.email.sender_not_configured)" \
+  "Cloudflare did not send this: 10204 email.sending.error.email.sender_not_configured"
+fails "an answer that is no JSON is a failure that prints none of it" 502 '<html>CANARY bad gateway</html>' \
+  "Cloudflare did not say that it sent this"
+fails "a success without a message id is not reported as sent" 200 '{"success":true,"errors":[],"messages":[],"result":{}}' \
+  "Cloudflare did not say that it sent this"
+fails "a bounce of the recipient is a failure" 200 '{"success":true,"errors":[],"messages":[],"result":{"message_id":"<sent-1@example.com>","delivered":[],"permanent_bounces":["Ada@Example.com"],"queued":[],"suppressed_recipients":[]}}' \
+  "Cloudflare did not deliver this: ada@example.com bounced for good"
+fails "a suppressed recipient is a failure" 200 '{"success":true,"errors":[],"messages":[],"result":{"message_id":"<sent-1@example.com>","delivered":[],"permanent_bounces":[],"queued":[],"suppressed_recipients":["ada@example.com"]}}' \
+  "Cloudflare did not send this: ada@example.com is on the suppression list of the account"
+
+run posted "$(input plain 'del(.body, .parent)')"
+[ "$rc" = 0 ] && [ "$(cat "$d/out")" = '{}' ] && [ ! -e "$d/body" ]
+ok "posted finds nothing and asks nothing" $?
+run read '{"thread":"<plain-1@example.com>"}'
+[ "$rc" = 0 ] && [ "$(cat "$d/out")" = '{"messages": []}' ] && [ ! -e "$d/body" ]
+ok "read lists no messages and asks nothing" $?
+
 # SETUP.md asks the cloudflare connector's setup card as a run ask, the form
 # yardr takes: the ask it taught before was removed from yardr
 # (yardr-packs-qbnm). The card needs a yard and a pack applied from a

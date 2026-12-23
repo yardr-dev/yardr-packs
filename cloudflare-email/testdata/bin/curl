@@ -1,0 +1,40 @@
+#!/bin/sh
+# A stand-in for curl, for the thread test: it makes no request. thread
+# calls curl one way only,
+#
+#   curl -sS --fail-with-body -K FILE -H HEADER --data-binary @- URL
+#
+# and any other word is refused, so that a changed call fails the test
+# instead of passing unseen. Into $STANDIN it writes each argument (argv),
+# what the -K file holds (config), the URL (url) and the request body from
+# stdin (body), and it answers with the file $STANDIN/answer at the status
+# in $STANDIN/status. As curl does, --fail-with-body prints an error
+# status's body and then a line on stderr, and exits 22.
+set -u
+printf '%s\n' "$@" >>"$STANDIN/argv"
+url='' cfg='' data='' failing=''
+while [ $# -gt 0 ]; do
+  case $1 in
+  -sS) ;;
+  --fail-with-body) failing=1 ;;
+  -K) cfg=$2; shift ;;
+  -H) shift ;;
+  --data-binary) data=$2; shift ;;
+  -*) echo "standin curl: does not know $1" >&2; exit 2 ;;
+  *)
+    [ -z "$url" ] || { echo "standin curl: two urls" >&2; exit 2; }
+    url=$1 ;;
+  esac
+  shift
+done
+[ "$data" = @- ] || { echo "standin curl: the mail is to come on stdin (--data-binary @-)" >&2; exit 2; }
+[ -n "$cfg" ] && [ -n "$url" ] || { echo "standin curl: wants -K and a url" >&2; exit 2; }
+cat "$cfg" >"$STANDIN/config"
+printf '%s\n' "$url" >"$STANDIN/url"
+cat >"$STANDIN/body"
+cat "$STANDIN/answer"
+status=$(cat "$STANDIN/status")
+if [ -n "$failing" ] && [ "$status" -ge 400 ]; then
+  echo "curl: (22) The requested URL returned error: $status" >&2
+  exit 22
+fi

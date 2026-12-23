@@ -1,6 +1,7 @@
 # Mail as a declared source: the messages sent to one address, heard
 # through a Cloudflare Email Worker that POSTs one JSON object per
-# message to the yard's hook. The Worker is deployed from this
+# message to the yard's hook, and answered from that address through
+# Cloudflare's Email Sending API. The Worker is deployed from this
 # pack (SETUP.md); the yard hears only what it posts.
 #
 # The Worker signs the exact bytes it sends with HMAC-SHA256 under the
@@ -11,11 +12,45 @@
 # Attachments are listed, never carried: the yard keeps the names, and
 # fetching them into the blob store is a later bead.
 #
-# Inbound only: no calls, no notify, no thread keys. Who may be heard
-# is decided by identity, as Slack's is: an unmapped sender gets the
-# operator a mapping card under the hook's --unknown word.
+# A reply is yardr reply on a heard mail: thread.reply below, run by the
+# answering crew member with their own token. The yard sends no first
+# mail: no notify, and no thread it opens. Who may be heard is decided
+# by identity, as Slack's is: an unmapped sender gets the operator a
+# mapping card under the hook's --unknown word.
 name: cloudflare-email
-about: Mail sent to one address, heard through a Cloudflare Email Worker.
+about: Mail sent to one address, heard through a Cloudflare Email Worker and answered through Cloudflare's Email Sending API.
+
+# The name of the variable, never the value: a Cloudflare API token with
+# the one permission Email Sending: Edit, given by yardr source key or a
+# secret card. Such a token can send as any address of the account's
+# sending domains.
+credential:
+  env: CLOUDFLARE_EMAIL_TOKEN
+  header: "Authorization: Bearer {credential}"
+
+# The account is the operator's to give, as the site: yardr source set
+# cloudflare-email site=<account id>. base is a placeholder, no one's
+# account. The token is given after the site, since the yard holds a
+# credential back when the address it was given for changes.
+base: https://api.cloudflare.com/client/v4/accounts/example
+path_template: https://api.cloudflare.com/client/v4/accounts/{site}
+
+calls:
+  # Granted to nobody: a reply is thread.reply below. It stands here
+  # because the yard takes a credential and a base beside a call only.
+  send:
+    kind: update
+    about: Send one plain mail (POST /email/sending/send); replies go by yardr reply
+    params:
+      from: { type: string, max: 320, log: true }
+      to: { type: string, max: 320, log: true }
+      subject: { type: string, max: 998 }
+      text: { type: string, max: 65536 }
+    request:
+      method: POST
+      path: /email/sending/send
+      body: { from: "{from}", to: "{to}", subject: "{subject}", text: "{text}" }
+    answer: { select: [success, result] }
 
 # ---- what it sends us ----------------------------------------------------
 
@@ -36,7 +71,8 @@ hook:
 
   # The keys its events' fields may carry: a subscription's --where may
   # name them beside type, action, team, project, repo and label.
-  keys: [sender, to, subject]
+  # references is the mail's References, which a reply carries on.
+  keys: [sender, to, subject, references]
 
 # ---- who is heard ---------------------------------------------------------
 # A delivery is kept when its sender is a user of the yard, matched by
@@ -59,7 +95,21 @@ hear:
 identity:
   fold: lower
 
-# cloudflare-email/normalize runs jq on this machine. No install is named:
-# the yard names jq where it is missing, and the operator installs it.
+# ---- what the yard does in its threads ------------------------------------
+# A mail is answered by mail: thread.reply sends the words to the mail's
+# sender, from the address it came to, in the sender's thread
+# (cloudflare-email/thread). Cloudflare takes no idempotency key, so posted
+# finds nothing and a reply retried after a lost answer may be sent twice;
+# read lists nothing, for the yard keeps what arrived.
+
+thread:
+  reply:  [cloudflare-email/thread, reply]    # in  {thread, parent, body, key, message, actor, fields}  out {id}
+  posted: [cloudflare-email/thread, posted]   # in  {thread, key, message, actor, fields}                out {} always
+  read:   [cloudflare-email/thread, read]     # in  {thread}                                             out {messages: []}
+
+# cloudflare-email/normalize runs jq on this machine, and
+# cloudflare-email/thread jq and curl. No install is named: the yard names
+# a program where it is missing, and the operator installs it.
 needs:
   - { program: jq }
+  - { program: curl }

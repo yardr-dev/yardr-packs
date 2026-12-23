@@ -1,17 +1,18 @@
-# Mail to one address through Cloudflare Email Routing and a Worker,
-# inbound only: a pack of kind source, the integration, imported into
-# the yard and into no depot. What mail is here: one envelope per
-# message sent to that address, heard through a Cloudflare Email
-# Worker that POSTs each message to the yard's hook, signed with the
-# hook's secret. Inbound only: the yard never answers from the
-# address.
+# Mail to one address through Cloudflare Email Routing and a Worker: a
+# pack of kind source, the integration, imported into the yard and into
+# no depot. What mail is here: one envelope per message sent to that
+# address, heard through a Cloudflare Email Worker that POSTs each
+# message to the yard's hook, signed with the hook's secret, and
+# answered from the address it came to with yardr reply, through
+# Cloudflare's Email Sending API. The pack is written for pack API 22,
+# the first that hands a reply command the mail it answers.
 #
 #   yardr pack apply <pack dir>
 #
 # The source is named cloudflare-email: a pack is named after the
 # service it talks to.
 name: cloudflare-email
-api: 11
+api: 22
 kind: connector
 setup: SETUP.md
 
