@@ -117,7 +117,7 @@ instance changes.
    A crew member setting itself up proposes it instead, from its session,
    and the operator approves the card:
    ```sh
-   yardr bead ask <bead> "Who am I on GitLab?" --run "crew identity <name> --source gitlab --key <username>"
+   yardr bead ask <bead> "Who am I on GitLab?" --run "crew identity <name> --source gitlab --key <username>" --context "Deliveries that mention this username reach this crew member's inbox, and what the account writes itself does not."
    ```
    A username is kept lowercase, however it was typed.
 6. **Who is heard.** The connector hears by identity. A delivery is kept when its

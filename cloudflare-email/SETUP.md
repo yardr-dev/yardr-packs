@@ -105,7 +105,7 @@ alternative.
    upload from the connector's dist file, in the checkout the connector was
    applied from:
    ```sh
-   yardr bead ask <bead> "Upload the yardr-email Worker?" --run "call cloudflare worker_upload account=<account id> name=yardr-email script=<connector dir>/worker/dist/worker.js"
+   yardr bead ask <bead> "Upload the yardr-email Worker?" --run "call cloudflare worker_upload account=<account id> name=yardr-email script=<connector dir>/worker/dist/worker.js" --context "The Worker that hears mail to <address> and posts it, signed, to the yard's hook. The file is this connector's own dist/worker.js."
    ```
    The card shows the request it makes and, for the file, its path,
    SHA-256 digest and size: those bytes are what is sent, and a
@@ -117,7 +117,7 @@ alternative.
    the same call. The first is step 2's hook secret, read from that
    file:
    ```sh
-   yardr bead ask <bead> "Put the Worker's hook secret?" --run "call cloudflare worker_secret account=<account id> name=yardr-email secret=EMAIL_HOOK_SECRET value=~/.yardr/cloudflare-email.secret"
+   yardr bead ask <bead> "Put the Worker's hook secret?" --run "call cloudflare worker_secret account=<account id> name=yardr-email secret=EMAIL_HOOK_SECRET value=~/.yardr/cloudflare-email.secret" --context "The Worker signs each mail it posts with this secret, and the yard's hook checks it. The value is read from the file and shown nowhere."
    ```
    The second is the hook's public address: the yard's
    `hook_public_url` setting, which its hooks are reached under, with
@@ -141,7 +141,7 @@ alternative.
    chmod 600 ~/.yardr/cloudflare-email-url.secret
    ```
    ```sh
-   yardr bead ask <bead> "Put the Worker's hook address?" --run "call cloudflare worker_secret account=<account id> name=yardr-email secret=YARD_HOOK_URL value=~/.yardr/cloudflare-email-url.secret"
+   yardr bead ask <bead> "Put the Worker's hook address?" --run "call cloudflare worker_secret account=<account id> name=yardr-email secret=YARD_HOOK_URL value=~/.yardr/cloudflare-email-url.secret" --context "Where the Worker posts each mail: the yard's public hook address. The value is read from the file and shown nowhere."
    ```
    Each card shows the secret's name and the file's name alone; the
    value stands in no card, note or record.
@@ -155,11 +155,11 @@ alternative.
    yardr call cloudflare email_rules zone=<zone id>
    ```
    ```sh
-   yardr bead ask <bead> "Send <address> to the Worker?" --run "call cloudflare email_rule zone=<zone id> address=<address> worker=yardr-email"
+   yardr bead ask <bead> "Send <address> to the Worker?" --run "call cloudflare email_rule zone=<zone id> address=<address> worker=yardr-email" --context "Mail to <address> goes to the yardr-email Worker from then on. No other address or rule of the zone changes."
    ```
    Where a rule for the address stands, its id is the list's above:
    ```sh
-   yardr bead ask <bead> "Point <address> at the Worker?" --run "call cloudflare email_rule_edit zone=<zone id> rule=<rule id> address=<address> worker=yardr-email"
+   yardr bead ask <bead> "Point <address> at the Worker?" --run "call cloudflare email_rule_edit zone=<zone id> rule=<rule id> address=<address> worker=yardr-email" --context "The rule that stands for <address> sends its mail to the yardr-email Worker instead. No other address or rule of the zone changes."
    ```
    The card shows the address and the Worker it sends to. Everything
    else of the zone is untouched: no other address, rule or record

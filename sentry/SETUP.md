@@ -118,7 +118,7 @@ The file names sentry.io. Step 11 says what another Sentry changes.
    A crew member setting itself up proposes it instead, from its session,
    and the operator approves the card:
    ```sh
-   yardr bead ask <bead> "Who am I on Sentry?" --run "crew identity <name> --source sentry --key <integration name>"
+   yardr bead ask <bead> "Who am I on Sentry?" --run "crew identity <name> --source sentry --key <integration name>" --context "Sentry names the integration as the actor of what it does; with this the yard knows those deliveries as this crew member's own."
    ```
 6. **The grants.** Setting a status is the operator's to grant. Replying
    needs none, and the connector has no open: Sentry makes its issues from errors.
