@@ -4557,12 +4557,12 @@ class PostalMime {
 }
 
 // ---- worker.js ----
-// Mail to the yard's hook: each message sent to yardmaster@yardr.dev is
-// parsed with postal-mime and posted to the hook as one JSON object,
-// signed with the hook's secret. The Worker reads nothing of the yard:
-// it knows only the hook's address and secret, as env YARD_HOOK_URL and
-// EMAIL_HOOK_SECRET. The yard cannot reach Cloudflare; this Worker is
-// the operator's to deploy (SETUP.md).
+// Mail to the yard's hook: each message sent to the one address routed
+// here is parsed with postal-mime and posted to the hook as one JSON
+// object, signed with the hook's secret. The Worker reads nothing of the
+// yard: it knows only the hook's address and secret, as env YARD_HOOK_URL
+// and EMAIL_HOOK_SECRET. The yard cannot reach Cloudflare; this Worker
+// is the operator's to deploy (SETUP.md).
 //
 // A message over 1 MiB raw is rejected, never posted: the yard refuses
 // bodies over its own bound, and postage is wasted on one. So is a
@@ -4571,12 +4571,10 @@ class PostalMime {
 // brackets: the yard hears a mapped sender's mail as that person's word,
 // so the Worker neither picks one of several, nor guesses at what is
 // meant, nor takes the envelope's sender for a missing one.
-// Anything else is posted, whatever its authentication results say: the
-// email() runtime API (Cloudflare's docs, 15 Oct 2026) exposes no
-// SPF/DKIM/DMARC verdict property, and the only documented carrier, the
-// ARC-Authentication-Results header Cloudflare adds when it forwards,
-// is undocumented on the Worker path and unverifiable without an ARC
-// chain check, so the Worker does not reject on it (README.md).
+// Anything else is posted. Cloudflare has by then rejected mail that
+// fails its sender's own DMARC policy, and written its results in an
+// Authentication-Results header, which the Worker does not read
+// (README.md).
 //
 // A non-2xx answer throws, so the sending MTA retries later; a reject
 // (setReject) answers 5xx, and the message is refused for good.

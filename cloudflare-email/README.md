@@ -1,10 +1,11 @@
 # Cloudflare Email
 
 Mail to one address through Cloudflare Email Routing and a Worker,
-inbound only: mail sent to yardmaster@yardr.dev reaches the yard as a
-hook event and the yardmaster's inbox, as the declared source
-`cloudflare-email`. The yard never answers from the address. Nothing
-here is compiled into yardr; apply it with:
+inbound only: what is sent there reaches the yard as a hook event and
+the yardmaster's inbox, as the declared source `cloudflare-email`. Only
+the Email Routing rule says which address that is (SETUP.md, step 7).
+The yard never answers from the address. Nothing here is compiled into
+yardr; apply it with:
 
 Commands below call the connector's directory (the
 `cloudflare-email` directory of the yardr-packs checkout) `<connector dir>`.
@@ -22,7 +23,7 @@ parses the MIME with postal-mime and POSTs one JSON object per message
 to the yard's hook:
 
 ```json
-{"message_id": "<…>", "from": {"address": "ada@example.com", "name": "Ada"}, "to": ["yardmaster@yardr.dev"], "subject": "…", "date": "…", "in_reply_to": "", "references": [], "text": "…", "attachments": [{"name": "shed.txt", "size": 5, "type": "text/plain"}]}
+{"message_id": "<…>", "from": {"address": "ada@example.com", "name": "Ada"}, "to": ["yardmaster@example.com"], "subject": "…", "date": "…", "in_reply_to": "", "references": [], "text": "…", "attachments": [{"name": "shed.txt", "size": 5, "type": "text/plain"}]}
 ```
 
 `text` is the text/plain part, else the html part stripped to text, cut
@@ -59,26 +60,21 @@ hook's `--unknown` word.
 
 ## Authentication results: what was found
 
-The Worker does not reject on SPF/DKIM/DMARC results, and the bead says
-not to where none is reliable. What Cloudflare's docs say (checked
-25 Oct 2026):
+What Cloudflare's docs say (checked 23 Dec 2026):
 
-- The `email()` runtime API's message object carries `from`, `to`,
-  `headers`, `raw`, `rawSize` and `canBeForwarded`, and no
-  SPF/DKIM/DMARC verdict property
-  ([Workers API](https://developers.cloudflare.com/email-service/api/route-emails/email-handler/),
-  last updated 15 Oct 2026). The only DMARC verdict in that page is one
-  Cloudflare keeps to itself: `message.reply()` throws unless the
-  incoming mail has a valid DMARC result.
-- Email Routing does validate SPF, DKIM and DMARC at receipt, and when
-  it forwards a message it seals the verdict in an
-  `ARC-Authentication-Results` header from `mx.cloudflare.net`
-  ([Email Routing subdomain support](https://blog.cloudflare.com/email-routing-subdomains/)).
-  But that header is documented on the forwarding path, not on the
-  Worker path, and trusting one found there would want an ARC chain
-  check the Worker does not do. A plain `Authentication-Results` header
-  any sender can forge is no signal at all.
+- Where Cloudflare is the receiving MX, it checks SPF, DKIM and DMARC
+  before the Worker runs, and prepends an `Authentication-Results`
+  header with its results
+  ([Workers API](https://developers.cloudflare.com/email-service/api/route-emails/email-handler/#authentication-results)).
+  Only the first such field counts, read from `message.raw`, and only
+  if it names `mx.cloudflare.net`. `message.headers.get()` joins the
+  fields and must not be used for this. No ARC check is needed.
+- Mail that fails its sender's own DMARC policy is rejected before it
+  reaches the Worker
+  ([Postmaster](https://developers.cloudflare.com/email-service/reference/postmaster/)).
 
+This Worker does not read the header, and the yard cannot tell a mail that
+passed from one whose domain has no policy that would reject it.
 So a forged sender is heard as what identity says of the address: map
 only addresses whose owners you know, as the mapping card asks.
 
@@ -120,8 +116,10 @@ gate runs `yardr connector check` on this directory first.
 
 ## Left out
 
-Replies from the address (a Worker sends only to the zone's verified
-addresses; sending wants a sender such as Resend); `notify` by email;
-attachments fetched into the blob store (telegram's `thread.file` is
-the pattern); a DKIM check in the Worker beyond what Cloudflare
-reports. Each is a later bead, on mckean's word.
+Replies from the address (a Worker can send to any address on
+Cloudflare's Workers Paid plan, and on the Free plan to verified
+destination addresses only:
+[pricing](https://developers.cloudflare.com/email-service/platform/pricing/));
+`notify` by email; attachments fetched into the blob store (telegram's
+`thread.file` is the pattern); a DKIM check in the Worker beyond what
+Cloudflare reports. Each is a later bead, on mckean's word.

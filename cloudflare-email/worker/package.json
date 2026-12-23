@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Forwards mail sent to yardmaster@yardr.dev to the yard's hook, signed.",
+  "description": "Forwards mail sent to one address to the yard's hook, signed.",
   "scripts": {
     "test": "node --test",
     "build": "node build.mjs"

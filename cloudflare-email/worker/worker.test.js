@@ -21,7 +21,7 @@ const env = {
 };
 
 // A ForwardableEmailMessage stand-in: the fields the Worker reads.
-function message(raw, { from = 'sender@example.com', to = 'yardmaster@yardr.dev' } = {}) {
+function message(raw, { from = 'sender@example.com', to = 'yardmaster@example.com' } = {}) {
   const bytes = typeof raw === 'string' ? new TextEncoder().encode(raw) : raw;
   return {
     from,
@@ -83,7 +83,7 @@ describe('email', () => {
     assert.deepEqual(JSON.parse(posted.body.toString()), {
       message_id: '<plain-1@example.com>',
       from: { address: 'ada@example.com', name: 'Ada' },
-      to: ['yardmaster@yardr.dev'],
+      to: ['yardmaster@example.com'],
       subject: 'Can the shed land on Monday?',
       date: '2026-10-25T09:15:00.000Z',
       in_reply_to: '',
@@ -147,7 +147,7 @@ describe('email', () => {
       'an encoded name that holds an address': 'From: =?utf-8?B?PGFkYUBleGFtcGxlLmNvbT4uLg?=\n',
     };
     for (const [what, headers] of Object.entries(doubtful)) {
-      const msg = message(`${headers}To: yardmaster@yardr.dev\n\nbare\n`);
+      const msg = message(`${headers}To: yardmaster@example.com\n\nbare\n`);
       await handler.email(msg, env, {});
 
       assert.equal(msg.rejected, 'Not exactly one From address', what);
@@ -191,7 +191,7 @@ describe('email', () => {
   it('cuts the text at 64 KB', async () => {
     const long = 'x'.repeat(70 * 1024);
     const msg = message(
-      'From: a@example.com\nTo: yardmaster@yardr.dev\nSubject: long\nMessage-ID: <long@example.com>\nContent-Type: text/plain\n\n' + long + '\n',
+      'From: a@example.com\nTo: yardmaster@example.com\nSubject: long\nMessage-ID: <long@example.com>\nContent-Type: text/plain\n\n' + long + '\n',
     );
     await handler.email(msg, env, {});
 

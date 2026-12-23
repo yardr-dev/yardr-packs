@@ -2,10 +2,10 @@
 
 The connector wires mail into the yard as the declared source
 `cloudflare-email`: mail
-sent to yardmaster@yardr.dev reaches the yard as a hook event and the
-yardmaster's inbox, through Cloudflare Email Routing and a Worker. What
-the operator writes to the address reaches the yardmaster's inbox, after
-the mapping card below says who wrote it.
+sent to one address of yours, `<address>` below, reaches the yard as a
+hook event and the yardmaster's inbox, through Cloudflare Email Routing
+and a Worker. What the operator writes to the address reaches the
+yardmaster's inbox, after the mapping card below says who wrote it.
 
 Inbound only: the yard never answers from the address, and no reply,
 notify or attachment fetch is set up here.
@@ -75,9 +75,12 @@ alternative.
    ```
    The card shows the declaration whole and what the preset grants, and
    says that no account is set. Approving it applies the connector and
-   grants the preset; the token is the second card, a secret card,
-   which the operator answers at a terminal with `yardr bead answer
-   <bead> <ask> --secret`. That reads the token as it is typed, unseen:
+   grants the preset; the token is the second card, a secret card. The
+   operator answers it in footplate on a paired device, or at a terminal
+   with `yardr bead answer <bead> <ask> --secret`, which reads the token
+   as it is typed, unseen. Where the device reaches a yard you run
+   yourself through the edge, its call must be sealed
+   (`yardr docs edge`). The card is asked like this:
    ```sh
    yardr bead ask <bead> "The Cloudflare API token" --secret cloudflare --context "The token made in Cloudflare, as the setup notes of the cloudflare connector say (yardr connector show cloudflare)."
    ```
@@ -103,8 +106,9 @@ alternative.
    The card shows the request it makes and, for the file, its path,
    SHA-256 digest and size: those bytes are what is sent, and a
    changed file is a new card. It is a strong card — the file is a
-   program Cloudflare will run — so approve it at a terminal, or in
-   the hosted web after a fresh sign-in, never through a device.
+   program Cloudflare will run — so approve it in footplate, at a
+   terminal, or in the hosted web after a fresh sign-in, as step 5 of
+   `yardr connector show cloudflare` says.
 6. **The Worker's secrets, each on a card.** Two secrets, two cards of
    the same call. The first is step 2's hook secret, read from that
    file:
@@ -130,18 +134,21 @@ alternative.
    On this yard that address is `https://my.yardr.dev/hooks/mckean/mac/cloudflare-email`.
    Each card shows the secret's name and the file's name alone; the
    value stands in no card, note or record.
-7. **The Email Routing rule, on a card.** List the zone's rules first;
-   where one for the address stands, edit it rather than making a
-   second:
+7. **The Email Routing rule, on a card.** `<address>` is the address the
+   yard hears. It must be on a domain whose mail Cloudflare Email Routing
+   receives; a subdomain can be one. For such a domain
+   `dig +short MX <domain>` names `route1.mx.cloudflare.net` and its
+   siblings. List the zone's rules first; where one for the address
+   stands, edit it rather than making a second:
    ```sh
    yardr call cloudflare email_rules zone=<zone id>
    ```
    ```sh
-   yardr bead ask <bead> "Send yardmaster@yardr.dev to the Worker?" --run "call cloudflare email_rule zone=<zone id> address=yardmaster@yardr.dev worker=yardr-email"
+   yardr bead ask <bead> "Send <address> to the Worker?" --run "call cloudflare email_rule zone=<zone id> address=<address> worker=yardr-email"
    ```
    Where a rule for the address stands, its id is the list's above:
    ```sh
-   yardr bead ask <bead> "Point yardmaster@yardr.dev at the Worker?" --run "call cloudflare email_rule_edit zone=<zone id> rule=<rule id> address=yardmaster@yardr.dev worker=yardr-email"
+   yardr bead ask <bead> "Point <address> at the Worker?" --run "call cloudflare email_rule_edit zone=<zone id> rule=<rule id> address=<address> worker=yardr-email"
    ```
    The card shows the address and the Worker it sends to. Everything
    else of the zone is untouched: no other address, rule or record
@@ -169,11 +176,11 @@ alternative.
    wrangler deploy
    ```
    Then the rule, in the Cloudflare dashboard, under Email Routing for
-   the yardr.dev zone: route yardmaster@yardr.dev to the `yardr-email`
+   the zone of the address: route `<address>` to the `yardr-email`
    Worker. Everything else of the zone is untouched: no other address,
    rule or record changes.
 9. **The first mail.** From the operator's own address, write to
-   yardmaster@yardr.dev:
+   `<address>`:
    ```text
    Can the shed land on Monday?
    ```

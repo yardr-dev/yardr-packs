@@ -1,6 +1,6 @@
-# Mail as a declared source: the messages sent to yardmaster@yardr.dev,
-# heard through a Cloudflare Email Worker that POSTs one JSON object
-# per message to the yard's hook. The Worker is deployed from this
+# Mail as a declared source: the messages sent to one address, heard
+# through a Cloudflare Email Worker that POSTs one JSON object per
+# message to the yard's hook. The Worker is deployed from this
 # pack (SETUP.md); the yard hears only what it posts.
 #
 # The Worker signs the exact bytes it sends with HMAC-SHA256 under the
@@ -15,7 +15,7 @@
 # is decided by identity, as Slack's is: an unmapped sender gets the
 # operator a mapping card under the hook's --unknown word.
 name: cloudflare-email
-about: Mail sent to yardmaster@yardr.dev, heard through a Cloudflare Email Worker.
+about: Mail sent to one address, heard through a Cloudflare Email Worker.
 
 # ---- what it sends us ----------------------------------------------------
 
