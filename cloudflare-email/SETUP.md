@@ -115,15 +115,23 @@ alternative.
    ```sh
    yardr bead ask <bead> "Put the Worker's hook secret?" --run "call cloudflare worker_secret account=<account id> name=yardr-email secret=EMAIL_HOOK_SECRET value=~/.yardr/cloudflare-email.secret"
    ```
-   The second is the hook's public address: the URL the edge serves
-   this yard's hooks at, with `/cloudflare-email` for the hook's name.
-   Write it to its own file first, mode 0600 with no trailing newline.
-   Each command below is one thing to type, in a block of its own.
+   The second is the hook's public address: the yard's
+   `hook_public_url` setting, which its hooks are reached under, with
+   `/cloudflare-email` for the hook's name. See the setting first:
+   ```sh
+   yardr settings get hook_public_url
+   ```
+   It must print an `https` address. Where it says the setting is not
+   set, the yard has no public address yet: connect it to an edge
+   (`yardr docs edge`) or set the setting first.
+   Then write the hook's address to its own file, mode 0600 with no
+   trailing newline. Each command below is one thing to type, in a
+   block of its own.
    ```sh
    umask 077
    ```
    ```sh
-   printf %s https://my.yardr.dev/hooks/mckean/mac/cloudflare-email > ~/.yardr/cloudflare-email-url.secret
+   printf '%s/cloudflare-email' "$(yardr settings get hook_public_url)" > ~/.yardr/cloudflare-email-url.secret
    ```
    ```sh
    chmod 600 ~/.yardr/cloudflare-email-url.secret
@@ -131,7 +139,6 @@ alternative.
    ```sh
    yardr bead ask <bead> "Put the Worker's hook address?" --run "call cloudflare worker_secret account=<account id> name=yardr-email secret=YARD_HOOK_URL value=~/.yardr/cloudflare-email-url.secret"
    ```
-   On this yard that address is `https://my.yardr.dev/hooks/mckean/mac/cloudflare-email`.
    Each card shows the secret's name and the file's name alone; the
    value stands in no card, note or record.
 7. **The Email Routing rule, on a card.** `<address>` is the address the
@@ -165,12 +172,16 @@ alternative.
    ```sh
    wrangler secret put EMAIL_HOOK_SECRET
    ```
-   The second is the hook's public address: the URL the edge serves
-   this yard's hooks at, with `/cloudflare-email` for the hook's name.
+   The second is the hook's public address, as in step 6: what
+   `yardr settings get hook_public_url` prints, followed by
+   `/cloudflare-email`. See the setting, then type that address when
+   asked:
+   ```sh
+   yardr settings get hook_public_url
+   ```
    ```sh
    wrangler secret put YARD_HOOK_URL
    ```
-   On this yard that address is `https://my.yardr.dev/hooks/mckean/mac/cloudflare-email`.
    Then deploy:
    ```sh
    wrangler deploy
