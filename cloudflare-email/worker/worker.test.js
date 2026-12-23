@@ -128,13 +128,23 @@ describe('email', () => {
       'a second spelt "From :"': 'From: ada@example.com\nFrom : eve@example.net\n',
       'a second spelt FROM:': 'From: ada@example.com\nFROM: eve@example.net\n',
       'two addresses in one header': 'From: ada@example.com, eve@example.net\n',
+      'two addresses, no comma': 'From: ada@example.com eve@example.net\n',
+      'two addresses in angle brackets, no comma': 'From: <ada@example.com> <eve@example.net>\n',
+      'a second address between quotes in comments': 'From: <ada@example.com> (") <eve@example.net> (")\n',
+      'a second address behind a comment in a comment': 'From: (a(b)") <eve@example.net> ("c) <ada@example.com>\n',
+      'a quoted address before a bare one': 'From: "eve@example.net" ada@example.com\n',
+      'an unquoted address as the name': 'From: ada@example.com <eve@example.net>\n',
+      'a group of one': 'From: one: ada@example.com;\n',
       'a group of two': 'From: both: ada@example.com, eve@example.net;\n',
+      "an address as a group's name": 'From: ada@example.com: eve@example.net;\n',
       'no From': '',
       'an empty From': 'From:\n',
       'a name and no address': 'From: Ada\n',
+      'a comment and no address': 'From: (ada@example.com)\n',
       'a quoted name with an @ and no address': 'From: "ada@example.com"\n',
       'a quoted name and comment with @ but no address': 'From: "ada@example.com" (note@elsewhere)\n',
       'an encoded name and no address': 'From: =?utf-8?B?SsO8cmdlbg==?=\n',
+      'an encoded name that holds an address': 'From: =?utf-8?B?PGFkYUBleGFtcGxlLmNvbT4uLg?=\n',
     };
     for (const [what, headers] of Object.entries(doubtful)) {
       const msg = message(`${headers}To: yardmaster@yardr.dev\n\nbare\n`);
@@ -146,19 +156,28 @@ describe('email', () => {
   });
 
   it('posts the one address From names', async () => {
+    // Each row: the mail, the name posted, and the address where it is not Ada's.
     const mails = {
-      'a plain address': 'From: ada@example.com\n\nbare\n',
-      'a quoted name that holds an @': 'From: "eve@example.net" <ada@example.com>\n\nbare\n',
-      'a group of one': 'From: one: ada@example.com;\n\nbare\n',
-      'a body line that starts From:': 'From: ada@example.com\n\nFrom: eve@example.net\n',
+      'a plain address': ['From: ada@example.com\n\nbare\n', ''],
+      'an address in angle brackets': ['From: <ada@example.com>\n\nbare\n', ''],
+      'a name and an address': ['From: Ada <ada@example.com>\n\nbare\n', 'Ada'],
+      'a quoted name': ['From: "Ada @ Home, Inc: x" <ada@example.com>\n\nbare\n', 'Ada @ Home, Inc: x'],
+      'a quoted name that holds an @': ['From: "eve@example.net" <ada@example.com>\n\nbare\n', 'eve@example.net'],
+      'the address as its own name': ['From: "ada@example.com" <ada@example.com>\n\nbare\n', ''],
+      'an encoded name': ['From: =?utf-8?B?SsO8cmdlbg==?= <j@example.com>\n\nbare\n', 'Jürgen', 'j@example.com'],
+      'a comment after the address': ['From: ada@example.com (Ada Example)\n\nbare\n', 'Ada Example'],
+      'a comment in the name': ['From: Ada (home) <ada@example.com>\n\nbare\n', 'Ada'],
+      'a parenthesis in a name, a quote in a comment': ['From: "Ada :(" <ada@example.com> (5\'9")\n\nbare\n', 'Ada :('],
+      'a folded name': ['From: Ada Example\n <ada@example.com>\n\nbare\n', 'Ada Example'],
+      'a body line that starts From:': ['From: ada@example.com\n\nFrom: eve@example.net\n', ''],
     };
-    for (const [what, raw] of Object.entries(mails)) {
+    for (const [what, [raw, name, address = 'ada@example.com']] of Object.entries(mails)) {
       posted = null;
       const msg = message(raw);
       await handler.email(msg, env, {});
 
       assert.equal(msg.rejected, null, what);
-      assert.equal(JSON.parse(posted.body.toString()).from.address, 'ada@example.com', what);
+      assert.deepEqual(JSON.parse(posted.body.toString()).from, { address, name }, what);
     }
   });
 

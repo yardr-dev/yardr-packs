@@ -7,9 +7,11 @@
 //
 // A message over 1 MiB raw is rejected, never posted: the yard refuses
 // bodies over its own bound, and postage is wasted on one. So is a
-// message that does not name exactly one From address: the yard hears a
-// mapped sender's mail as that person's word, so the Worker neither picks
-// one of several nor takes the envelope's sender for a missing one.
+// message without exactly one From header, or with one that is not, as
+// written, one address alone or a name and one address in angle
+// brackets: the yard hears a mapped sender's mail as that person's word,
+// so the Worker neither picks one of several, nor guesses at what is
+// meant, nor takes the envelope's sender for a missing one.
 // Anything else is posted, whatever its authentication results say: the
 // email() runtime API (Cloudflare's docs, 15 Oct 2026) exposes no
 // SPF/DKIM/DMARC verdict property, and the only documented carrier, the
@@ -62,65 +64,36 @@ export default {
   },
 };
 
+// A quoted string or a comment, whichever starts first: a quote inside a
+// comment opens no string, nor a parenthesis inside a string a comment.
+const QUOTED_OR_COMMENT = /"(?:\\.|[^"\\])*"|\((?:\\.|[^()\\])*\)/g;
+// A From value with each quoted string emptied to "" and each comment
+// blanked: an address alone, or a name and then an address in angle
+// brackets. Only the name may hold a "". A lone quote, a parenthesis or a
+// backslash still there is one the replacing did not follow, as with a
+// comment inside a comment, so neither shape holds one.
+const WRITTEN_SENDER =
+  /^\s*([^\s<>()@:;,"\\]+@[^\s<>()@:;,"\\]+)\s*$|^(?:""|[^<>()@:;,"\\])*<\s*([^\s<>()@:;,"\\]+@[^\s<>()@:;,"\\]+)\s*>\s*$/;
+
 // The one mailbox the mail names as its sender, or null where it leaves
-// any doubt: not exactly one From header, or not exactly one address in
-// it. mail.from will not do, as postal-mime picks one where there are
-// several.
+// any doubt: not exactly one From header, or one that is not, as written,
+// plainly the one address postal-mime reads in it. postal-mime alone will
+// not do: it picks an address where there are several, and takes one from
+// a quoted or encoded name, or a comment.
 function soleSender(mail) {
   const headers = mail.headers.filter((h) => h.key === 'from');
   if (headers.length !== 1) {
     return null;
   }
-  const mailboxes = addressParser(headers[0].value, { flatten: true });
-  // postal-mime can hand back an encoded name, still undecoded, as the
-  // address. It also treats a quoted name like "ada@example.com" as an
-  // address, so the @ must be outside quotes and comments in the header.
-  if (
-    mailboxes.length !== 1 ||
-    !mailboxes[0].address.includes('@') ||
-    !hasUnquotedAt(headers[0].value)
-  ) {
+  const { value } = headers[0];
+  const written = value
+    .replace(QUOTED_OR_COMMENT, (span) => (span.startsWith('"') ? '""' : ' '))
+    .match(WRITTEN_SENDER);
+  const mailboxes = addressParser(value, { flatten: true });
+  if (!written || mailboxes.length !== 1 || mailboxes[0].address !== (written[1] ?? written[2])) {
     return null;
   }
   return mailboxes[0];
-}
-
-function hasUnquotedAt(value) {
-  let quoted = false;
-  let commentDepth = 0;
-  let escaped = false;
-  for (const char of value) {
-    if (escaped) {
-      escaped = false;
-      continue;
-    }
-    if (quoted) {
-      if (char === '\\') {
-        escaped = true;
-      } else if (char === '"') {
-        quoted = false;
-      }
-      continue;
-    }
-    if (commentDepth > 0) {
-      if (char === '\\') {
-        escaped = true;
-      } else if (char === '(') {
-        commentDepth++;
-      } else if (char === ')') {
-        commentDepth--;
-      }
-      continue;
-    }
-    if (char === '"') {
-      quoted = !quoted;
-    } else if (char === '(') {
-      commentDepth = 1;
-    } else if (char === '@') {
-      return true;
-    }
-  }
-  return false;
 }
 
 // The hook's body: what cloudflare-email.yaml's normalize reads. Attachments are

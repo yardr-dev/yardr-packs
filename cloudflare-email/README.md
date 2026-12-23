@@ -33,13 +33,18 @@ no prefix in `X-Email-Signature`, and puts the mail's Message-ID in
 so the sending MTA retries later.
 
 The Worker rejects two kinds of message (`message.setReject`) and never
-posts them: one over 1 MiB raw, and one that does not name exactly one
-From address. Exactly one means one From header in which postal-mime
-reads one address, so two From headers, two addresses, no From or a bare
-name are refused. A reject is for good: the sending MTA does not retry.
-The yard hears a mapped sender's mail as that person's word, so the
-Worker does not pick one of several senders, or fill in a missing one
-from the envelope.
+posts them: one over 1 MiB raw, and one whose From is not plainly one
+address. That takes one From header which is, as written, one address
+alone or a name and one address in angle brackets, comments aside, and
+in which postal-mime reads that same address. So two From headers, two
+addresses, a group, no From or a bare name are refused. So is some mail
+a person might send: a name with an unquoted `@` or colon
+(`Sales: EU <s@example.com>`), an address with a quoted local part
+(`"a b"@example.com`) and a comment inside a comment. A reject is for
+good: the sending MTA does not retry. The yard hears a mapped sender's
+mail as that person's word, so the Worker does not pick one of several
+senders, guess at what is meant, or fill in a missing one from the
+envelope.
 
 The hook (`cloudflare-email.yaml`) verifies that signature, dedupes
 bodies (`bodies: unique`), and `cloudflare-email/normalize` turns each
