@@ -231,12 +231,14 @@ else
     [ "$code" = 401 ]
     ok "a delivery with no webhook token is refused with 401" $? "status $code"
     deliver "$core/good.body"
-    [ "$code" = 200 ] && jq -e 'has("seq") and (has("duplicate") | not)' "$core/out" >/dev/null
+    [ "$code" = 200 ] && jq -e '(has("dropped") | not) and (has("duplicate") | not)' "$core/out" >/dev/null
     ok "a delivery with the webhook's token is taken" $? "status $code: $(head -c 200 "$core/out")"
-    seq=$(jq -r .seq "$core/out")
+    # The yard records a delivery before it answers, so the newest hook event
+    # is this one: the answer need not hold its number.
+    seq=$(hookevents | jq -r '.[-1].seq')
 
     deliver "$core/good.body"
-    [ "$code" = 200 ] && jq -e --argjson s "$seq" '.duplicate == true and .seq == $s' "$core/out" >/dev/null
+    [ "$code" = 200 ] && jq -e '.duplicate == true' "$core/out" >/dev/null
     ok "the same delivery again is answered 200 as the first's duplicate (told by its post_id)" $? "status $code: $(head -c 200 "$core/out")"
     deliver "$core/bob.body"
     bobcode=$code

@@ -70,6 +70,13 @@ listen() {
 
 # hookevents: the hook events the yard has, as JSON.
 hookevents() { yrun events --kind hook --json -n 1000; }
+# newest: the number of the newest of them. The yard records a delivery before
+# it answers, so right after one that was taken this is its number: the answer
+# need not hold one.
+newest() { hookevents | jq -r '.[-1].seq'; }
+# taken: whether the last delivery was: answered 200, as neither dropped nor a
+# duplicate.
+taken() { [ "$code" = 200 ] && jq -e '(has("dropped") | not) and (has("duplicate") | not)' "$core/out" >/dev/null; }
 
 if ! yrun init --harness claude --operator tester >"$core/init.out" 2>&1; then
   echo "test: core FAILED: the scratch yard could not be made: $(tail -c 300 "$core/init.out")"
@@ -105,19 +112,19 @@ else
     sig=$(sign "$secret" <"$core/created.body")
     rid=5d1e0c3f9b7a4c26a8e3f1b2d4c6a790
     deliver issue "$rid" 1762807380 "$sig" "$core/created.body"
-    [ "$code" = 200 ] && jq -e 'has("seq") and (has("duplicate") | not)' "$core/out" >/dev/null
+    taken
     ok "a delivery signed as Sentry signs it is taken" $? "status $code: $(head -c 200 "$core/out")"
-    seq=$(jq -r .seq "$core/out")
+    seq=$(newest)
 
-    # A duplicate is answered 200, with the seq of the first, and leaves no
-    # event.
+    # A duplicate is answered 200 as one, and leaves no event (the count
+    # below).
     deliver issue "$rid" 1762807380 "$sig" "$core/created.body"
-    [ "$code" = 200 ] && jq -e --argjson s "$seq" '.duplicate == true and .seq == $s' "$core/out" >/dev/null
+    [ "$code" = 200 ] && jq -e '.duplicate == true' "$core/out" >/dev/null
     ok "the same delivery again is answered 200 as the first's duplicate (told by the Request-ID)" $? "status $code: $(head -c 200 "$core/out")"
     # Sentry makes a new Request-ID and a new timestamp for a retry, and
     # repeats the body: the body tells it.
     deliver issue 0123456789abcdef0123456789abcdef 1762807999 "$sig" "$core/created.body"
-    [ "$code" = 200 ] && jq -e --argjson s "$seq" '.duplicate == true and .seq == $s' "$core/out" >/dev/null
+    [ "$code" = 200 ] && jq -e '.duplicate == true' "$core/out" >/dev/null
     ok "a retry with a new Request-ID and timestamp and the same body is answered 200 as a duplicate (told by the body)" $? "status $code: $(head -c 200 "$core/out")"
 
     # Refused: each is answered 401 and left no event (the count below).
@@ -142,9 +149,9 @@ else
     jq -c .body testdata/hook/event-alert.json >"$core/alert.body"
     sig2=$(sign "$secret" <"$core/alert.body")
     deliver event_alert c0a7d2e94b1f4a85960e3d7b5f1a2c48 1762807502 "$sig2" "$core/alert.body"
-    [ "$code" = 200 ]
+    taken
     ok "an alert rule's event signed as Sentry signs it is taken" $? "status $code: $(head -c 200 "$core/out")"
-    aseq=$(jq -r .seq "$core/out")
+    aseq=$(newest)
 
     # The yard's own resolve comes back as an issue delivery of action
     # resolved, by the integration. Its timestamp is Sentry's unsigned
@@ -152,9 +159,9 @@ else
     jq -c .body testdata/hook/issue-resolved.json >"$core/resolved.body"
     sig3=$(sign "$secret" <"$core/resolved.body")
     deliver issue f3e1b5a7c9d24680a1b2c3d4e5f60718 1 "$sig3" "$core/resolved.body"
-    [ "$code" = 200 ]
-    ok "an issue resolved, with a timestamp from 1970, is taken: the timestamp is not signed and not read" $? "status $code"
-    rseq=$(jq -r .seq "$core/out")
+    taken
+    ok "an issue resolved, with a timestamp from 1970, is taken: the timestamp is not signed and not read" $? "status $code: $(head -c 200 "$core/out")"
+    rseq=$(newest)
 
     # What the yard recorded, in one look: the three deliveries taken, and
     # no duplicate and no refused one.

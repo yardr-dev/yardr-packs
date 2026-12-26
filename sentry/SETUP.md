@@ -197,13 +197,13 @@ The file names sentry.io. Step 11 says what another Sentry changes.
     sig=$(printf '%s' "$body" | SECRET=$(cat ~/.yardr/sentry.secret) python3 -c 'import hashlib, hmac, os, sys; print(hmac.new(os.environ["SECRET"].encode(), sys.stdin.buffer.read(), hashlib.sha256).hexdigest())')
     ```
     ```sh
-    curl -s -X POST http://127.0.0.1:<port>/hooks/sentry -H "Sentry-Hook-Signature: $sig" -H "Request-ID: $(uuidgen)" -H 'Sentry-Hook-Resource: issue' -H 'Content-Type: application/json' --data-binary "$body"
-    # {"seq":16}
+    curl -s -i -X POST http://127.0.0.1:<port>/hooks/sentry -H "Sentry-Hook-Signature: $sig" -H "Request-ID: $(uuidgen)" -H 'Sentry-Hook-Resource: issue' -H 'Content-Type: application/json' --data-binary "$body"
     ```
-    The same body again is answered as a duplicate, and the same body signed
-    with another secret is answered 401 and shows in `yardr hook list` under
-    LAST REFUSED. The issue in that body is made up, so a reply or a status
-    change on it fails at Sentry.
+    The delivery is taken when the answer is 200 and holds neither `dropped`
+    nor `duplicate`. The same body again is answered as a duplicate, and the
+    same body signed with another secret is answered 401 and shows in
+    `yardr hook list` under LAST REFUSED. The issue in that body is made up, so
+    a reply or a status change on it fails at Sentry.
 
     Then a real one: raise an error in a project the integration sees, from
     any SDK. The new issue lands in the crew member's inbox, as a line that
