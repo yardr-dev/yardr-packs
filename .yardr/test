@@ -8,6 +8,10 @@
 # runs the executable named test beside the manifest if there is one. Tests
 # may use any language, must need no network or secret and must exit 0 in seconds.
 #
+# A landing (YARDR_LANDING) runs every entry. Any other run takes only those the
+# change since the merge base with origin/main touches, and says how many that
+# is. narrow, below, names the other runs that take every entry.
+#
 # The root is the directory above the one this script sits in, when that has
 # an entry at its top, so that a run by path works from anywhere; otherwise it
 # is the working directory. The landing needs the second: it runs a copy of
@@ -36,7 +40,63 @@ for p in "$here"/*/connector.yaml "$here"/*/line.yaml; do
 done
 cd "$root" || exit 2
 YARDR=${YARDR:-$(command -v yardr || echo yardr)}
-rc=0 n=0 failed=''
+rc=0 n=0 total=0 failed=''
+
+# narrow sets since to the merge base with origin/main, and changed to the paths
+# that differ from it, one a line: in a commit since it, in the index, in the
+# worktree or untracked. since stays empty, and every entry runs, at a landing,
+# where nothing changed, where the change is of the gate, its test or what git
+# ignores, and where git cannot tell.
+nl='
+'
+since='' changed=''
+narrow() {
+  [ -z "${YARDR_LANDING:-}" ] || return 0
+  # A root without .git may sit in another repository, whose paths would name
+  # none of these entries.
+  [ -e .git ] || return 0
+  base=$(git merge-base HEAD origin/main 2>/dev/null) || return 0
+  # Without --no-renames a file moved from one entry to another shows only
+  # where it went.
+  changed=$(
+    git diff --no-renames --name-only "$base" HEAD 2>/dev/null &&
+      git diff --no-renames --name-only --cached 2>/dev/null &&
+      git diff --no-renames --name-only 2>/dev/null &&
+      git ls-files --others --exclude-standard 2>/dev/null
+  ) || return 0
+  [ -n "$changed" ] || return 0
+  case "$nl$changed$nl" in
+    *"$nl.yardr/test$nl"* | *"$nl.yardr/test-manifests$nl"* | *"$nl.gitignore$nl"*) return 0 ;;
+  esac
+  since=$(git rev-parse --short "$base" 2>/dev/null) || since=''
+}
+
+# changed_in says whether an entry has a changed path. A literal pathspec keeps
+# odd directory names literal, including names git would quote in its output.
+changed_in() {
+  pathspec=":(top,literal)$1/"
+  if git diff --no-renames --quiet "$base" HEAD -- "$pathspec" 2>/dev/null; then :; else
+    status=$?
+    [ "$status" = 1 ] && return 0
+    return 2
+  fi
+  if git diff --no-renames --quiet --cached -- "$pathspec" 2>/dev/null; then :; else
+    status=$?
+    [ "$status" = 1 ] && return 0
+    return 2
+  fi
+  if git diff --no-renames --quiet -- "$pathspec" 2>/dev/null; then :; else
+    status=$?
+    [ "$status" = 1 ] && return 0
+    return 2
+  fi
+  if untracked=$(git ls-files --others --exclude-standard -- "$pathspec" 2>/dev/null); then
+    [ -n "$untracked" ] && return 0
+  else
+    return 2
+  fi
+  return 1
+}
 
 add_failed() {
   if [ -n "$failed" ]; then
@@ -91,9 +151,49 @@ scratch_yard() {
   [ "$scratch_up" = yes ]
 }
 
-# Count each directory once, even if it has conflicting manifests.
+# Count each directory once, even if it has conflicting manifests. If a path
+# query fails, take every entry, just as when the broader git check fails.
+narrow
 for dir in */; do
   d=${dir%/}
+  [ -e "$d/connector.yaml" ] || [ -e "$d/line.yaml" ] || continue
+  total=$((total + 1))
+done
+selected=' '
+if [ -z "$since" ]; then
+  selected=all
+  n=$total
+else
+  i=0
+  for dir in */; do
+    d=${dir%/}
+    [ -e "$d/connector.yaml" ] || [ -e "$d/line.yaml" ] || continue
+    i=$((i + 1))
+    if changed_in "$d"; then
+      n=$((n + 1))
+      selected="$selected$i "
+    else
+      status=$?
+      if [ "$status" -gt 1 ]; then
+        selected=all
+        n=$total
+        break
+      fi
+    fi
+  done
+fi
+if [ "$n" -lt "$total" ]; then
+  echo "test: $n of $total entries run, those changed since $since; the landing runs all"
+fi
+
+i=0
+for dir in */; do
+  d=${dir%/}
+  [ -e "$d/connector.yaml" ] || [ -e "$d/line.yaml" ] || continue
+  i=$((i + 1))
+  if [ "$selected" != all ]; then
+    case "$selected" in *" $i "*) : ;; *) continue ;; esac
+  fi
   kind=''
   for manifest in connector.yaml line.yaml; do
     [ -e "$d/$manifest" ] || continue
@@ -103,7 +203,6 @@ for dir in */; do
       continue 2
     fi
     kind=${manifest%.yaml}
-    n=$((n + 1))
   done
   [ -n "$kind" ] || continue
 
@@ -133,7 +232,8 @@ for dir in */; do
   fi
 done
 # A root with no entry checked nothing, and that is no pass. Name the root, so
-# that a wrong one is plain in the log.
-if [ "$n" = 0 ]; then echo "test: no entries under $PWD: nothing matches */connector.yaml or */line.yaml" >&2; rc=1; fi
+# that a wrong one is plain in the log. A change outside every entry is another
+# thing: there is nothing to check for it.
+if [ "$total" = 0 ]; then echo "test: no entries under $PWD: nothing matches */connector.yaml or */line.yaml" >&2; rc=1; fi
 if [ "$rc" = 0 ]; then echo "test: sh .yardr/test: pass, $n entries"; else echo "test: sh .yardr/test: FAIL, $n entries; failed: $failed"; fi
 exit $rc

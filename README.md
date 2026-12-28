@@ -5,4 +5,4 @@ Connectors and lines for [yardr](https://github.com/yardr-dev/yardr) that live o
 - Apply a connector to a yard with `yardr connector apply <directory>`.
 - Apply a line to a depot with `yardr line apply <directory> --depot <depot>`.
 
-Programs can use whatever language fits them. `.yardr/test` runs yardr's check on each connector or line, then runs its own `test` program if it has one.
+Programs can use whatever language fits them. `.yardr/test` runs yardr's check on a connector or line, then its own `test` program if it has one. A landing does that for all of them; any other run for those the change since `origin/main` touches, and for all of them when nothing changed.

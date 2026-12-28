@@ -52,3 +52,99 @@ sh ../copy/test >out 2>&1 || rc=$?
 [ "$rc" = 1 ]
 grep -qF 'nothing matches */connector.yaml or */line.yaml' out
 echo 'test: manifest discovery and checks ok'
+
+# In a repository the change decides what runs. Here: three entries, a ref that
+# stands for origin/main, and nothing of the caller's git.
+unset YARDR_LANDING XDG_CONFIG_HOME
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
+export HOME="$tmp" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@localhost
+export GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@localhost
+mkdir -p "$tmp/repo/.yardr" "$tmp/repo/a" "$tmp/repo/b" "$tmp/repo/c"
+cd "$tmp/repo"
+cp "$tmp/copy/test" .yardr/test
+for d in a b c; do echo "name: $d" >"$d/connector.yaml"; done
+echo 'a file that moves' >a/notes
+echo readme >README.md
+git init -q -b main
+echo calls >.git/info/exclude
+git add -A
+git commit -qm base
+git update-ref refs/remotes/origin/main HEAD
+base=$(git rev-parse --short HEAD)
+
+# runs <directory>...: the gate, run here as a builder runs it, checks these
+# entries and no others, and says so where it leaves some out. The tree goes
+# back to the base afterwards.
+runs() {
+  {
+    [ $# = 3 ] || echo "test: $# of 3 entries run, those changed since $base; the landing runs all"
+    for d; do echo "test: $d: connector check ok"; done
+    echo "test: sh .yardr/test: pass, $# entries"
+  } >"$tmp/want"
+  sh .yardr/test >"$tmp/got" 2>&1 || echo "exit $?" >>"$tmp/got"
+  diff "$tmp/want" "$tmp/got"
+  git reset -q --hard "$base"
+  git clean -qfd
+}
+
+# The untouched base has nothing to narrow by.
+runs a b c
+
+# One entry's change runs that entry: committed, staged, in the worktree and
+# untracked, each alone.
+echo x >>a/connector.yaml && git commit -qam committed
+runs a
+echo x >>b/connector.yaml && git add b
+runs b
+echo x >>c/connector.yaml
+runs c
+echo x >a/new
+runs a
+
+echo x >>a/connector.yaml && git commit -qam one
+echo x >>b/connector.yaml
+runs a b
+git mv a/notes c/notes && git commit -qm moved
+runs a c
+echo x >'b/a "quoted" name'
+runs b
+
+# A pack directory that Git quotes still picks its own entry.
+git mv a 'a "quoted"'
+git commit -qm 'quoted directory'
+runs 'a "quoted"'
+
+# Paths outside every entry select none, and that passes.
+echo x >>README.md && git commit -qam readme
+mkdir docs && echo x >docs/page && echo x >.yardr/depot.md
+runs
+
+# The gate, its test and what git ignores reach every entry, as a landing does.
+echo '# x' >>.yardr/test
+runs a b c
+echo x >.yardr/test-manifests
+runs a b c
+echo x >.gitignore && git add .gitignore && git commit -qm ignore
+runs a b c
+echo x >>a/connector.yaml
+(export YARDR_LANDING=1 && runs a b c)
+
+# A root below a repository's top, where git's paths start above the entries.
+mkdir -p sub/d && echo x >sub/d/connector.yaml && git add sub && git commit -qm sub
+(cd sub && sh "$tmp/copy/test") >"$tmp/got"
+grep -qFx 'test: sh .yardr/test: pass, 1 entries' "$tmp/got"
+git reset -q --hard "$base"
+
+# Where git cannot tell, all of them: no merge base, then a git that fails.
+echo x >>a/connector.yaml
+git update-ref -d refs/remotes/origin/main
+runs a b c
+git update-ref refs/remotes/origin/main "$base"
+# Committed, so that the calls git does answer would pick a alone.
+echo x >>a/connector.yaml && git commit -qam half
+echo junk >.git/index
+sh .yardr/test >"$tmp/got"
+grep -qFx 'test: sh .yardr/test: pass, 3 entries' "$tmp/got"
+echo 'test: entries picked by the change ok'
